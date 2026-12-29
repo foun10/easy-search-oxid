@@ -27,7 +27,7 @@ class IndexController extends AdminController
 {
     use ReindexPhases;
 
-    protected $_sThisTemplate = '@foun10EasySearch/admin/index';
+    protected $_sThisTemplate = 'foun10_easysearch_index.tpl';
 
     /**
      * What each button rebuilds, in the order the browser walks it.

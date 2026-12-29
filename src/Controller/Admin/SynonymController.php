@@ -26,7 +26,7 @@ class SynonymController extends AdminController
 {
     use RequestValues;
 
-    protected $_sThisTemplate = '@foun10EasySearch/admin/synonyms';
+    protected $_sThisTemplate = 'foun10_easysearch_synonyms.tpl';
 
     /**
      * Rows offered on a screen that has none yet, so a merchant can start

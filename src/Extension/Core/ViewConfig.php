@@ -78,9 +78,6 @@ class ViewConfig extends ViewConfig_parent
     }
 
     /**
-     * Whether the search page prints the correction notice.
-     */
-    /**
      * Whether the customer is looking at a filtered list.
      *
      * On ViewConfig rather than on the listing controllers, although those
@@ -121,6 +118,9 @@ class ViewConfig extends ViewConfig_parent
         return false;
     }
 
+    /**
+     * Whether the search page prints the correction notice.
+     */
     public function isFoun10CorrectionVisible(): bool
     {
         $moduleSettings = $this->foun10GetModuleSettings();

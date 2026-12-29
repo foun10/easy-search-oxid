@@ -18,12 +18,45 @@ use foun10\EasySearch\Extension\Core\ViewConfig;
 
 $sMetadataVersion = '2.1';
 
+/*
+ * The storefront hooks, for the two themes OXID 6 ships. The theme is named
+ * instead of left open: a theme of its own may use the same block names around a
+ * different layout, and getting markup built for somebody else's page is worse
+ * than getting none. Child themes of either one inherit them.
+ */
+$foun10EasySearchBlocks = [];
+
+foreach (['wave', 'flow'] as $foun10EasySearchTheme) {
+    foreach ([
+        ['page/search/search.tpl', 'search_header', 'search_header.tpl'],
+        ['page/search/search.tpl', 'search_results', 'search_results.tpl'],
+        ['page/search/search.tpl', 'search_top_listlocator', 'upper_locator.tpl'],
+        ['page/list/list.tpl', 'page_list_listbody', 'page_list_listbody.tpl'],
+        ['page/list/list.tpl', 'page_list_upperlocator', 'upper_locator.tpl'],
+        ['widget/locator/attributes.tpl', 'widget_locator_attributes', 'widget_locator_attributes.tpl'],
+        ['widget/header/search.tpl', 'dd_widget_header_search_form_inner', 'header_search_form.tpl'],
+    ] as [$foun10EasySearchTemplate, $foun10EasySearchBlock, $foun10EasySearchFile]) {
+        $foun10EasySearchBlocks[] = [
+            'theme' => $foun10EasySearchTheme,
+            'template' => $foun10EasySearchTemplate,
+            'block' => $foun10EasySearchBlock,
+            'file' => 'views/blocks/' . $foun10EasySearchFile,
+        ];
+    }
+}
+
 $aModule = [
     'id' => 'foun10EasySearch',
-    'title' => 'foun10 - Produktsuche',
-    'description' => 'Eigene Produktsuche: Fehlertoleranz, Facetten-Filter und Suggest',
-    'thumbnail' => 'foun10.png',
-    'version' => '7.0.0',
+    'title' => [
+        'de' => 'foun10 - Produktsuche',
+        'en' => 'foun10 - Product Search',
+    ],
+    'description' => [
+        'de' => 'Eigene Produktsuche: Fehlertoleranz, Facetten-Filter und Suggest',
+        'en' => 'A product search of its own: typo tolerance, facet filters and suggest',
+    ],
+    'thumbnail' => 'out/src/img/foun10.png',
+    'version' => '6.0.0',
     'author' => 'foun10 GmbH',
     'email' => 'info@foun10.de',
     'extend' => [
@@ -41,6 +74,21 @@ $aModule = [
         'foun10easysearchreindex' => IndexController::class,
         'foun10easysearchlog' => SearchLogController::class,
     ],
+    'templates' => [
+        'foun10_easysearch_attributes.tpl' => 'foun10/EasySearch/views/admin/tpl/foun10_easysearch_attributes.tpl',
+        'foun10_easysearch_index.tpl' => 'foun10/EasySearch/views/admin/tpl/foun10_easysearch_index.tpl',
+        'foun10_easysearch_index_task.tpl' => 'foun10/EasySearch/views/admin/tpl/foun10_easysearch_index_task.tpl',
+        'foun10_easysearch_reindex_modal.tpl' => 'foun10/EasySearch/views/admin/tpl/foun10_easysearch_reindex_modal.tpl',
+        'foun10_easysearch_searchlog.tpl' => 'foun10/EasySearch/views/admin/tpl/foun10_easysearch_searchlog.tpl',
+        'foun10_easysearch_synonyms.tpl' => 'foun10/EasySearch/views/admin/tpl/foun10_easysearch_synonyms.tpl',
+        'foun10_easysearch_active_filters.tpl' => 'foun10/EasySearch/views/frontend/tpl/foun10_easysearch_active_filters.tpl',
+        'foun10_easysearch_correction.tpl' => 'foun10/EasySearch/views/frontend/tpl/foun10_easysearch_correction.tpl',
+        'foun10_easysearch_facets.tpl' => 'foun10/EasySearch/views/frontend/tpl/foun10_easysearch_facets.tpl',
+        'foun10_easysearch_panel.tpl' => 'foun10/EasySearch/views/frontend/tpl/foun10_easysearch_panel.tpl',
+        'foun10_easysearch_suggest.tpl' => 'foun10/EasySearch/views/frontend/tpl/foun10_easysearch_suggest.tpl',
+        'foun10_easysearch_toolbar.tpl' => 'foun10/EasySearch/views/frontend/tpl/foun10_easysearch_toolbar.tpl',
+    ],
+    'blocks' => $foun10EasySearchBlocks,
     'settings' => [
         [
             'group' => 'foun10easysearch_engine',

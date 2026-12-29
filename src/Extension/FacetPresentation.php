@@ -16,7 +16,7 @@ use Throwable;
  * category page.
  *
  * The two controllers reach the engine by different routes - the search page
- * through the Search model, the category page through loadArticles() - but once
+ * through the Search model, the category page through _loadArticles() - but once
  * a result exists they present it identically: the same chips, the same toggle
  * links, the same offcanvas panel. Keeping that in one place is what lets both
  * templates include the same partials.
@@ -84,7 +84,7 @@ trait FacetPresentation
      * URL that toggles one facet value on or off, keeping every other filter
      * intact.
      *
-     * Built here rather than in Twig because it has to survive SEO URLs, the
+     * Built here rather than in the template because it has to survive SEO URLs, the
      * session ID and the page's own parameters, and because a template has no
      * clean way to add or remove one entry from a nested array.
      */
@@ -177,9 +177,9 @@ trait FacetPresentation
      * result set landed on the unfiltered one.
      *
      * This one override covers both places it went wrong:
-     * generatePageNavigationUrl() builds the pager from getRequestParams(false),
+     * generatePageNavigationUrl() builds the pager from _getRequestParams(false),
      * and getBaseLink() builds getLink() - which the sorting links extend - from
-     * getRequestParams(). getAdditionalParams() is deliberately left alone: the
+     * _getRequestParams(). getAdditionalParams() is deliberately left alone: the
      * sorting template already appends it on top of getLink(), so filling it in
      * as well would put every filter into those URLs twice.
      *
@@ -187,9 +187,9 @@ trait FacetPresentation
      *
      * @return string
      */
-    protected function getRequestParams($addPageNumber = true)
+    protected function _getRequestParams($addPageNumber = true)
     {
-        $parameters = parent::getRequestParams($addPageNumber);
+        $parameters = parent::_getRequestParams($addPageNumber);
         $filters = $this->foun10GetFilterUrlParams();
 
         if ($filters === '') {
@@ -253,7 +253,7 @@ trait FacetPresentation
      * Appends the filter parameters to a URL the shop built for itself.
      *
      * Needed wherever a link is assembled without going through
-     * getRequestParams() - on a SEO shop the category link is taken straight
+     * _getRequestParams() - on a SEO shop the category link is taken straight
      * from the category object, and the whitelist never comes into it.
      */
     protected function foun10AppendFilterParams(string $url): string

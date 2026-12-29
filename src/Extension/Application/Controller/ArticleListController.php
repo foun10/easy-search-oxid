@@ -16,7 +16,7 @@ use Throwable;
  * Serves the category listing from the foun10 engine, so category pages get the
  * same facets the search page has.
  *
- * Hooked at loadArticles() rather than at the model, the way the search page is:
+ * Hooked at _loadArticles() rather than at the model, the way the search page is:
  * ArticleListController builds its own list and its own counts here, and this is
  * the single point where both are decided. Everything above it - pagination,
  * sorting links, breadcrumbs, the locator - keeps working untouched.
@@ -38,19 +38,19 @@ class ArticleListController extends ArticleListController_parent
     /**
      * @inheritDoc
      */
-    protected function loadArticles($category)
+    protected function _loadArticles($category)
     {
         $engine = $this->foun10GetEngine();
         $factory = $this->foun10GetQueryFactory();
 
         if ($engine === null || $factory === null || !is_object($category) || $category->isPriceCategory()) {
-            return parent::loadArticles($category);
+            return parent::_loadArticles($category);
         }
 
         $categoryId = (string) $category->getId();
 
         if ($categoryId === '') {
-            return parent::loadArticles($category);
+            return parent::_loadArticles($category);
         }
 
         try {
@@ -65,7 +65,7 @@ class ArticleListController extends ArticleListController_parent
                 ['exception' => $exception]
             );
 
-            return parent::loadArticles($category);
+            return parent::_loadArticles($category);
         }
 
         // Parked for the template, which needs the facets from this very result.
@@ -84,7 +84,7 @@ class ArticleListController extends ArticleListController_parent
      * Keeps the filters on the pager.
      *
      * The parent short circuits to the category's own SEO link when SEO is
-     * active, so getRequestParams() - which is where the search page solves
+     * active, so _getRequestParams() - which is where the search page solves
      * this - is never consulted here.
      *
      * @return string
@@ -122,10 +122,10 @@ class ArticleListController extends ArticleListController_parent
      *
      * @return string
      */
-    protected function addPageNrParam($url, $currentPage, $languageId = null)
+    protected function _addPageNrParam($url, $currentPage, $languageId = null)
     {
         return $this->foun10AppendFilterParams(
-            (string) parent::addPageNrParam($url, $currentPage, $languageId)
+            (string) parent::_addPageNrParam($url, $currentPage, $languageId)
         );
     }
 

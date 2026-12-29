@@ -39,7 +39,7 @@ class SearchLogController extends AdminController
 {
     use RequestValues;
 
-    protected $_sThisTemplate = '@foun10EasySearch/admin/searchlog';
+    protected $_sThisTemplate = 'foun10_easysearch_searchlog.tpl';
 
     /**
      * Rows per list. Ten is what was asked for and what fits on a screen

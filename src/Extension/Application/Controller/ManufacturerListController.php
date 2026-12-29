@@ -18,7 +18,7 @@ use Throwable;
  *
  * Same shape as the category extension, with two differences worth knowing:
  *
- *  - loadArticles() returns [list, count] here, not just the list. Returning a
+ *  - _loadArticles() returns [list, count] here, not just the list. Returning a
  *    bare list would make getArticleList() destructure null and the page would
  *    render empty;
  *  - the manufacturer is a column on the index row rather than a link table.
@@ -35,20 +35,20 @@ class ManufacturerListController extends ManufacturerListController_parent
     /**
      * @inheritDoc
      */
-    protected function loadArticles($oManufacturer)
+    protected function _loadArticles($oManufacturer)
     {
         $engine = $this->foun10GetEngine();
         $factory = $this->foun10GetQueryFactory();
 
         if ($engine === null || $factory === null || !is_object($oManufacturer)) {
-            return parent::loadArticles($oManufacturer);
+            return parent::_loadArticles($oManufacturer);
         }
 
         $manufacturerId = (string) $oManufacturer->getId();
 
         // "root" is the tree node, not a manufacturer with articles.
         if ($manufacturerId === '' || $manufacturerId === 'root') {
-            return parent::loadArticles($oManufacturer);
+            return parent::_loadArticles($oManufacturer);
         }
 
         try {
@@ -63,7 +63,7 @@ class ManufacturerListController extends ManufacturerListController_parent
                 ['exception' => $exception]
             );
 
-            return parent::loadArticles($oManufacturer);
+            return parent::_loadArticles($oManufacturer);
         }
 
         // Parked for the template, which needs the facets from this very result.
@@ -85,7 +85,7 @@ class ManufacturerListController extends ManufacturerListController_parent
      * Keeps the filters on the pager.
      *
      * The parent short circuits to the manufacturer's own SEO link when SEO is
-     * active, so getRequestParams() is never consulted.
+     * active, so _getRequestParams() is never consulted.
      *
      * @return string
      */
@@ -104,9 +104,9 @@ class ManufacturerListController extends ManufacturerListController_parent
      *
      * @return string
      */
-    protected function addPageNrParam($sUrl, $iPage, $iLang = null)
+    protected function _addPageNrParam($sUrl, $iPage, $iLang = null)
     {
-        return $this->foun10AppendFilterParams((string) parent::addPageNrParam($sUrl, $iPage, $iLang));
+        return $this->foun10AppendFilterParams((string) parent::_addPageNrParam($sUrl, $iPage, $iLang));
     }
 
     /**

@@ -24,7 +24,7 @@ class AttributeController extends AdminController
 {
     use ReindexPhases;
 
-    protected $_sThisTemplate = '@foun10EasySearch/admin/attributes';
+    protected $_sThisTemplate = 'foun10_easysearch_attributes.tpl';
 
     /**
      * @var array<string, string[]>|null
