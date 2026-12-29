@@ -1,9 +1,10 @@
 # EasySearch
 
 [![CI b-7.x](https://img.shields.io/github/actions/workflow/status/foun10/easy-search-oxid/ci.yml?branch=b-7.x&label=CI%20b-7.x)](https://github.com/foun10/easy-search-oxid/actions/workflows/ci.yml?query=branch%3Ab-7.x)
+[![CI b-6.x](https://img.shields.io/github/actions/workflow/status/foun10/easy-search-oxid/ci.yml?branch=b-6.x&label=CI%20b-6.x)](https://github.com/foun10/easy-search-oxid/actions/workflows/ci.yml?query=branch%3Ab-6.x)
 [![Latest Release](https://img.shields.io/github/v/release/foun10/easy-search-oxid?sort=semver)](https://github.com/foun10/easy-search-oxid/releases)
-[![PHP](https://img.shields.io/badge/PHP-%5E8.1-777BB4?logo=php&logoColor=white)](#compatibility)
-[![OXID eShop](https://img.shields.io/badge/OXID%20eShop-7.0%20%E2%80%93%207.5-e30613)](#compatibility)
+[![PHP](https://img.shields.io/badge/PHP-%5E7.4%20%7C%7C%20%5E8.0-777BB4?logo=php&logoColor=white)](#compatibility)
+[![OXID eShop](https://img.shields.io/badge/OXID%20eShop-6.2%20%E2%80%93%206.5-e30613)](#compatibility)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
 > A product search for OXID eShop with typo tolerance, faceted filtering and suggest.
@@ -17,19 +18,11 @@
 | Module version | Branch | OXID eShop | Template engine |
 |---|---|---|---|
 | 7.x | [`b-7.x`](https://github.com/foun10/easy-search-oxid/tree/b-7.x) | 7.0 – 7.5 | Twig |
+| 6.x | [`b-6.x`](https://github.com/foun10/easy-search-oxid/tree/b-6.x) | 6.2 – 6.5 | Smarty |
 
-The major version tracks the OXID line this module targets. There is no OXID 6 line
-today; if one is added it will be `6.x` on a `b-6.x` branch.
-
-**It can be made to run on OXID 6, and we have done that kind of port before.** The parts
-that do the actual work — the engines, the indexer, the correction dictionary, the facet
-counting — are plain PHP with no shop framework in them, and they carry over unchanged.
-What has to be adapted is the layer around them: the module uses readonly properties and
-other PHP 8.1 syntax that a 7.4 floor does not allow, its admin and storefront templates
-are Twig where OXID 6 is Smarty, and the storefront integration relies on OXID 7's
-theme-extension convention rather than Smarty's block system. That is a real piece of
-work, not a switch in the settings — so if you need EasySearch on an OXID 6 shop,
-[get in touch](#like-this-module) and we will talk about what it takes.
+The major version tracks the OXID line this module targets. This is the branch for OXID 6;
+engines, indexer, typo correction and facet counting are the same as on `b-7.x`, only the
+layer that talks to the shop differs.
 
 ### Tested combinations
 
@@ -46,9 +39,6 @@ push. This is not a statement of intent — if a combination is listed here, CI 
 | 6.5 | 7.4, 8.0, 8.1 |
 
 <!-- ci-matrix:end -->
-
-PHP 8.1 is the floor because the module uses readonly properties throughout. That is why
-OXID 7.0 appears with 8.1 only, although the shop itself also runs on 8.0.
 
 ## Features
 
@@ -82,17 +72,16 @@ composer require foun10/easysearch
 Then, from the shop root:
 
 ```bash
-vendor/bin/oe-eshop-db_migrate migrations:migrate foun10EasySearch
 vendor/bin/oe-console oe:module:activate foun10EasySearch
+vendor/bin/oe-eshop-db_migrate migrations:migrate foun10EasySearch
 vendor/bin/oe-console foun10:easysearch:reindex
 ```
 
 Until an index exists the module reports itself unavailable and the shop falls back to
 its own search, so a half-installed module never takes the storefront down.
 
-> **Storefront integration.** The module ships the JavaScript for the facet sidebar and
-> the suggest dropdown, but no theme templates — the markup has to be placed in your
-> theme. See [Storefront integration](#storefront-integration) below.
+On **Wave and Flow** the storefront part appears by itself. Any other theme needs a few
+lines — see [Storefront integration](#storefront-integration).
 
 ### Optional: Meilisearch
 
@@ -144,7 +133,7 @@ All screens live under **foun10 → Search** and are configured **per subshop**.
 | Reporting | Read-only: searches per day or month, the most used terms, and the terms that found nothing. |
 
 The editorial screens write to their own tables rather than to module settings, so
-`oe:module:deploy-configurations` cannot overwrite what a merchant arranged.
+`oe:module:apply-configuration` cannot overwrite what a merchant arranged.
 
 The reindex button drives the rebuild from the browser in phases — `clear` → `index` →
 `category` → `dictionary` — because a web request cannot hold a full catalogue rebuild
@@ -205,8 +194,8 @@ Three pages are served this way, and they all filter identically:
 | Page | Hooked at | Narrowed by |
 |---|---|---|
 | Search | `Search` model (`getSearchArticles`) | the search term |
-| Category | `ArticleListController::loadArticles()` | the category index, matched on the product group |
-| Manufacturer | `ManufacturerListController::loadArticles()` | the manufacturer column on the index row |
+| Category | `ArticleListController::_loadArticles()` | the category index, matched on the product group |
+| Manufacturer | `ManufacturerListController::_loadArticles()` | the manufacturer column on the index row |
 
 Each falls back to the shop's own listing when the engine cannot serve the scope, so an
 unbuilt index degrades quietly instead of emptying the shop.
@@ -390,132 +379,96 @@ vendor/bin/oe-console foun10:easysearch:doctor --strict
 
 ## Storefront integration
 
-**On the Apex theme it integrates itself.** Activate the module, rebuild the index, and the
-search page and every category listing have a filter button, an offcanvas panel, chips for
-the active filters and a suggest dropdown under the search box — without a line changed in
-the theme.
+**On Wave and Flow it integrates itself.** Activate the module, rebuild the index, and the
+search page, every category and every manufacturer listing have a filter button, a filter
+drawer, chips for the active filters and a suggest dropdown under the search box — without a
+line changed in the theme. Child themes of either one inherit that.
 
-That works through OXID 7's theme-extension convention: files under
-`views/twig/extensions/themes/apex/` whose paths mirror the shop templates they join, each
-calling `{{ parent() }}` first so the theme renders exactly what it rendered before and the
-module's markup follows.
+It works through OXID's template blocks. Each block file renders
+`[{$smarty.block.parent}]` too, so the theme's own output stays:
 
-**On any other theme, nothing appears — by design.** Those files are scoped to `apex`
-rather than to OXID's catch-all `default` on purpose. The block names in them are apex's,
-and so is the markup and the stylesheet that were shaped against it. A theme naming its
-blocks differently would get nothing; one naming them the same would get markup built for
-somebody else's layout, which is the worse of the two because it looks like it worked.
+| Theme template | Block | What it adds |
+|---|---|---|
+| `page/search/search.tpl` | `search_header` | the correction line |
+| `page/search/search.tpl` | `search_top_listlocator` | the chips |
+| `page/search/search.tpl` | `search_results` | the drawer, and the chips when nothing was found |
+| `page/list/list.tpl` | `page_list_upperlocator` | the chips |
+| `page/list/list.tpl` | `page_list_listbody` | the drawer, and the chips when nothing was found |
+| `widget/locator/attributes.tpl` | `widget_locator_attributes` | the filter button |
+| `widget/header/search.tpl` | `dd_widget_header_search_form_inner` | the suggest dropdown |
+
+OXID's own category filters (*Attributes → Assign Categories* in the admin) are left alone.
+If you use both, a category shows both — remove the assignments there to keep only this one.
 
 ### Putting it on your own theme
 
-Copy the directory to your theme's id and adjust:
+**On a theme that is not based on Wave or Flow nothing appears, by design.** The blocks are
+registered for those two only: a theme of its own may use the same block names around a
+different layout, and would get markup built for somebody else's page.
 
+Include the partials where they belong. None of them needs a parameter:
+
+```smarty
+[{* in the search form, next to the input *}]
+[{include file="foun10_easysearch_suggest.tpl"}]
+
+[{* search page and listings: above the products *}]
+[{include file="foun10_easysearch_toolbar.tpl"}]
+[{include file="foun10_easysearch_active_filters.tpl"}]
+
+[{* once, anywhere on the same page *}]
+[{include file="foun10_easysearch_panel.tpl"}]
+
+[{* search page only, below the headline *}]
+[{include file="foun10_easysearch_correction.tpl"}]
 ```
-cp -r views/twig/extensions/themes/apex views/twig/extensions/themes/<yourtheme>
-```
 
-Four files, none of which contains markup of its own — each only says *where* something
-goes, by extending one of your theme's templates and overriding a block:
-
-| Extension file | Block it extends | What it adds |
-|---|---|---|
-| `page/search/search.html.twig` | `search_header`, `search_results` | correction line, chips, the panel |
-| `page/list/list.html.twig` | `page_list_upperlocator`, `page_list_listbody` | chips, the panel |
-| `widget/locator/attributes.html.twig` | `widget_locator_attributes` | the filter button, into the row above the grid |
-| `widget/header/search.html.twig` | `dd_widget_header_search_form_inner` | the suggest dropdown container |
-
-Point each at a block your theme actually defines. The markup itself lives in the partials
-below, and those are theme-independent:
+Put the chips outside any "are there results" condition. A filter combination that matches
+nothing is exactly when a customer has to see and undo it.
 
 | Template | What it renders |
 |---|---|
-| `frontend/toolbar.html.twig` | the button that opens the panel, with a badge counting active filters |
-| `frontend/panel.html.twig` | the filter panel itself, as a Bootstrap offcanvas |
-| `frontend/facets.html.twig` | the facet groups, included by the panel |
-| `frontend/active-filters.html.twig` | a removable chip per selected value |
-| `frontend/suggest.html.twig` | a complete search box, for a theme that would rather replace its own |
-| `frontend/correction.html.twig` | the "showing results for …" line |
+| `foun10_easysearch_toolbar.tpl` | the button that opens the drawer, with a badge counting active filters |
+| `foun10_easysearch_panel.tpl` | the drawer itself, plus the stylesheet and script it needs |
+| `foun10_easysearch_facets.tpl` | the filter groups, included by the drawer |
+| `foun10_easysearch_active_filters.tpl` | a removable chip per selected value |
+| `foun10_easysearch_suggest.tpl` | the container of the suggest dropdown and its script; pass `inputId` if your search input is not `#searchParam` |
+| `foun10_easysearch_correction.tpl` | the "showing results for …" line |
 
-To change how something looks, restyle the classes, or drop
-`assets/out/css/frontend.css` and write your own; it only styles `foun10-*` classes and
-takes its colours from the theme's CSS variables.
+### Changing the markup or the look
 
-### Replacing one of these partials from your own project
+**To replace a partial, put a file of the same name into your theme's `tpl/` directory.** OXID
+looks in the theme first, so your copy wins and survives an update of this module.
 
-A theme cannot override a module's template — theme directories are registered in Twig's
-main namespace, and `@foun10EasySearch/…` resolves only against module directories. Another
-**module** can, which is the OXID 7 equivalent of the Smarty block override, and is the
-right home for project-specific changes anyway: they survive an update of this module.
+**Smarty escapes nothing by itself.** Filter labels come from the catalogue, and the search
+term from whoever typed it. Keep the `|escape:"html"` when you copy a partial.
 
-In a module of your own, mirror the path under `extensions/modules/`:
+To change only the look, restyle the `foun10-*` classes. `out/src/css/frontend.css` touches
+nothing else and takes its colours from CSS variables where the theme has them.
 
-```
-yourmodule/views/twig/extensions/modules/foun10EasySearch/frontend/active-filters.html.twig
-```
+The scripts need neither jQuery nor Bootstrap. The drawer opens for any element with
+`data-foun10-panel-open="searchFacets"` and closes for `data-foun10-panel-close`, Escape and
+a click beside it.
 
-Every partial is wrapped in a named block, so you can adjust one part rather than restate
-the file:
+**A facet value inside the drawer is not a link, and should not become one.** The drawer
+collects the selection and navigates exactly once, when the customer presses apply; a link per
+value would be a second, competing navigation. The chips *are* links, because there one click
+is the whole interaction, and they work without JavaScript.
 
-```twig
-{% extends "@foun10EasySearch/frontend/active-filters.html.twig" %}
-
-{% block foun10_easysearch_active_filters %}
-    <div class="my-own-wrapper">{{ parent() }}</div>
-{% endblock %}
-```
-
-Leave out the `extends` and the file replaces the original outright, which is occasionally
-what you want. The block names are `foun10_easysearch_` plus the file's own name:
-`facets`, `panel`, `toolbar`, `active_filters`, `suggest`, `correction`.
-
-| Template | Where it goes |
-|---|---|
-| `frontend/toolbar.html.twig` | above the product grid — the button that opens the panel, with a badge counting active filters |
-| `frontend/panel.html.twig` | anywhere on the page — the filter panel itself, as a Bootstrap offcanvas |
-| `frontend/facets.html.twig` | included *by* the panel — the facet groups |
-| `frontend/active-filters.html.twig` | above the result list — a removable chip per selected value |
-| `frontend/suggest.html.twig` | in the header — the search box plus the container the dropdown is built into |
-| `frontend/correction.html.twig` | top of the search results — the "showing results for …" line and the headline |
-
-Any of them can also be included directly, if you would rather place one somewhere the
-extension templates do not reach:
-
-```twig
-{% include "@foun10EasySearch/frontend/active-filters.html.twig" %}
-```
-
-The panel is an offcanvas at every breakpoint rather than a sidebar on desktop: one control
-opens everything that narrows the list, and the same markup then serves the search page,
-category and manufacturer listings without a second layout to keep in step.
-
-**A facet value inside the panel is not a link, and should not become one.** The panel
-collects the selection in the DOM and navigates exactly once, when the customer presses
-apply — a link per value is a second, competing navigation, and inside an offcanvas the
-two race each other. The chips rendered by `active-filters.html.twig` *are* links, because
-there a click is the whole interaction: switch this one value off. Those work with no
-JavaScript at all, which is why it is worth rendering them even if you drop everything
-else.
-
-A value that leads nowhere is rendered but hidden, never struck through — a column of
-crossed-out options reads as a broken shop — and stays in the markup so the script can
-bring it back when another selection makes it reachable again.
-
-If you restyle rather than copy, keep the class names that carry behaviour — `facets.js`
-finds the panel through them, and builds the same structure itself for values that were
-not in the server's markup:
+If you write your own markup, keep the hooks `facets.js` works with. It also builds this
+structure itself for values that were not in the server's markup:
 
 | Selector | Meaning |
 |---|---|
-| `#searchFacets` | the panel (the id is configurable) |
+| `#searchFacets` | the drawer; `is-open` = visible |
 | `.foun10-facets` | the container new groups are appended to |
 | `.foun10-facet[data-facet-id]` | one filter group |
 | `.foun10-facet__values` | where a group's values live |
-| `[data-value]` | one value; `active` = selected, `disabled` = leads nowhere |
+| `[data-value]` | one value; `active` = selected, `hidden` = leads nowhere |
 | `.foun10-facet__selected` | the per-group count badge |
 | `.foun10-facets__apply-button` | the button carrying the total |
 
-The examples use their own language idents, shipped under `views/frontend_twig/` in German
-and English. A theme that replaces them with its own strings does not need those files.
+The storefront texts are in `translations/` in German and English.
 
 ## Development & Testing
 
@@ -563,7 +516,7 @@ Fehlertoleranz, Facetten-Filtern und Suggest. Gefiltert wird pro Variante, gezä
 Produkt — eine Bluse in Größe 38 taucht also nicht unter „Größe 42" auf, nur weil eine
 Geschwister-Variante passt. Als Backend dient wahlweise die Shop-Datenbank (MySQL/MariaDB)
 oder ein Meilisearch-Dienst; welches davon, ist eine Einstellung pro Subshop.
-Für OXID eShop 7.0 – 7.5.
+Dieser Branch ist für OXID eShop 6.2 – 6.5, `b-7.x` für 7.0 – 7.5.
 
 ## Changelog
 
@@ -583,7 +536,6 @@ Found a bug or missing a feature? Open an
 
 And if you need a hand with this module, or are wrestling with other OXID eShop
 challenges, feel free to reach out. We have been building and running OXID shops for years
-and are happy to help — **including a port of this module to OXID 6**, which is possible
-with the adjustments described under [Compatibility](#compatibility).
+and are happy to help.
 
 **Contact:** [foun10](https://github.com/foun10) — or — info@foun10.de

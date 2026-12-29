@@ -70,7 +70,7 @@
             // three classes extend `*_parent`, which the unified namespace
             // generator creates when the module is activated and which exists
             // only in a live installation - and they genuinely call into it
-            // (parent::loadArticles(), parent::getBaseLink(), the shop's
+            // (parent::_loadArticles(), parent::getBaseLink(), the shop's
             // getSortingSql()). Standing in for that would mean inventing the
             // shop's behaviour and then testing the invention, so they belong
             // to the integration suite.
