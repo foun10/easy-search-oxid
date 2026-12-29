@@ -452,6 +452,24 @@ class MeiliIndexWriterTest extends TestCase
     }
 
     /**
+     * Meilisearch answers 400 to "synonyms": [] - and every shop starts out
+     * without a synonym rule.
+     */
+    public function testNoSynonymsAreSentAsAnEmptyMap(): void
+    {
+        $this->settings = ['synonyms' => [], 'filterableAttributes' => ['a']];
+
+        $this->writer->begin();
+        $this->writer->write([$this->document()]);
+
+        $calls = $this->client->callsTo('PATCH', '/indexes/' . self::SHADOW . '/settings');
+        $this->assertSame(
+            '{"synonyms":{},"filterableAttributes":["a"]}',
+            json_encode($calls[0]['payload'])
+        );
+    }
+
+    /**
      * If the current settings cannot be read there is no way to tell, and
      * pushing is the safe direction.
      */

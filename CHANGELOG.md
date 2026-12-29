@@ -8,6 +8,19 @@ The major version tracks the OXID line this module targets, not a generation of 
 `7.x` on the `b-7.x` branch is for OXID 7. There is no OXID 6 line — the module uses PHP 8.1
 features throughout and Twig-only admin templates.
 
+## [7.0.1] - 2026-12-29
+
+### Fixed
+
+- **Rebuilding one language no longer drops the others.** All languages of a shop share one set
+  of index tables and a rebuild swaps the whole set, so a rebuild in the admin, which runs one
+  language at a time, left only the last one in the index. The other languages silently went
+  back to the shop's own search. `foun10:easysearch:reindex --lang-id` was affected too.
+  **If your shop has more than one language, run `foun10:easysearch:reindex` once after the
+  update.**
+- **Meilisearch: a shop without synonym rules could not build its index.** The empty rule list was
+  sent as `[]` where the service requires `{}`, and it refused the settings.
+
 ## [7.0.0] - 2026-09-02
 
 First public release, for OXID 7.
@@ -114,4 +127,5 @@ want these.
   module does not have, and on managed hosting you may not have it either. The README's
   Performance section documents each one.
 
+[7.0.1]: https://github.com/foun10/easy-search-oxid/releases/tag/v7.0.1
 [7.0.0]: https://github.com/foun10/easy-search-oxid/releases/tag/v7.0.0

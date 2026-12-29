@@ -452,6 +452,13 @@ class MeiliIndexWriter implements IndexWriterInterface
             return;
         }
 
+        // A map even when it is empty: PHP encodes an empty array as [], and
+        // Meilisearch rejects that - so a shop without a single synonym rule
+        // could not build its index at all.
+        if (isset($settings['synonyms'])) {
+            $settings['synonyms'] = (object) $settings['synonyms'];
+        }
+
         $this->rememberTask($this->client->patch('/indexes/' . $uid . '/settings', $settings));
     }
 

@@ -75,6 +75,7 @@ class MySqlIndexWriter implements IndexWriterInterface
 
         foreach ($this->getShopIds($scopes) as $shopId) {
             $this->createShadowTables($shopId);
+            $this->carryOverOtherLanguages($shopId, $this->getLangIds($scopes, $shopId));
         }
     }
 
@@ -98,10 +99,14 @@ class MySqlIndexWriter implements IndexWriterInterface
      * phase for it, and because a run that died before its swap leaves a shadow
      * table that must not be filled twice. Answering zero ends the caller's
      * loop after one tick.
+     *
+     * It is also where a browser driven rebuild, which runs one language at a
+     * time and swaps after each, takes the other languages along.
      */
     public function clearScopeBatch(int $shopId, int $langId, int $limit): int
     {
         $this->createShadowTables($shopId);
+        $this->carryOverOtherLanguages($shopId, [$langId]);
 
         return 0;
     }
@@ -488,6 +493,38 @@ class MySqlIndexWriter implements IndexWriterInterface
     }
 
     /**
+     * Copies the languages a run does not rebuild into its shadow tables.
+     *
+     * A shop's languages share one set of tables, and the swap replaces the
+     * whole set. Without this a rebuild limited to one language would take
+     * every other one out of the index, and the shop would quietly go back to
+     * its own search for them.
+     *
+     * The facet counts are not copied: commit() derives them from the rows in
+     * the shadow table, whichever way they got there.
+     *
+     * @param int[] $langIds the languages being rebuilt; empty means all of them
+     */
+    protected function carryOverOtherLanguages(int $shopId, array $langIds): void
+    {
+        if ($langIds === []) {
+            return;
+        }
+
+        foreach ([$this->tables->index($shopId), $this->tables->attribute($shopId)] as $live) {
+            if (!$this->tables->exists($live)) {
+                continue;
+            }
+
+            $this->execute(
+                'INSERT INTO ' . $this->tables->shadow($live) . '
+                 SELECT * FROM ' . $live . '
+                 WHERE FOUN10LANGID NOT IN (' . implode(', ', array_map('intval', $langIds)) . ')'
+            );
+        }
+    }
+
+    /**
      * One statement per index, deliberately.
      *
      * MariaDB accepts both keys in a single ALTER; MySQL 5.7 answers "InnoDB
@@ -565,6 +602,27 @@ class MySqlIndexWriter implements IndexWriterInterface
         }
 
         return array_keys($shopIds);
+    }
+
+    /**
+     * The languages of one shop a run rebuilds. Empty when the run was not given
+     * any scope, which means all of them.
+     *
+     * @param array<int, array{shopId: int, langId: int}> $scopes
+     *
+     * @return int[]
+     */
+    protected function getLangIds(array $scopes, int $shopId): array
+    {
+        $langIds = [];
+
+        foreach ($scopes as $scope) {
+            if ((int) $scope['shopId'] === $shopId) {
+                $langIds[(int) $scope['langId']] = true;
+            }
+        }
+
+        return array_keys($langIds);
     }
 
     /**

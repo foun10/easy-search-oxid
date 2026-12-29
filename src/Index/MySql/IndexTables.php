@@ -86,7 +86,8 @@ class IndexTables
     {
         $name = $this->name($table, $shopId);
 
-        if (isset($this->known[$name])) {
+        // Not isset(): exists() remembers a missing table as false.
+        if ($this->known[$name] ?? false) {
             return $name;
         }
 
