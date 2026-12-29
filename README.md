@@ -1,6 +1,7 @@
 # EasySearch
 
 [![CI b-7.x](https://img.shields.io/github/actions/workflow/status/foun10/easy-search-oxid/ci.yml?branch=b-7.x&label=CI%20b-7.x)](https://github.com/foun10/easy-search-oxid/actions/workflows/ci.yml?query=branch%3Ab-7.x)
+[![CI b-6.x](https://img.shields.io/github/actions/workflow/status/foun10/easy-search-oxid/ci.yml?branch=b-6.x&label=CI%20b-6.x)](https://github.com/foun10/easy-search-oxid/actions/workflows/ci.yml?query=branch%3Ab-6.x)
 [![Latest Release](https://img.shields.io/github/v/release/foun10/easy-search-oxid?sort=semver)](https://github.com/foun10/easy-search-oxid/releases)
 [![PHP](https://img.shields.io/badge/PHP-%5E8.1-777BB4?logo=php&logoColor=white)](#compatibility)
 [![OXID eShop](https://img.shields.io/badge/OXID%20eShop-7.0%20%E2%80%93%207.5-e30613)](#compatibility)
@@ -17,19 +18,14 @@
 | Module version | Branch | OXID eShop | Template engine |
 |---|---|---|---|
 | 7.x | [`b-7.x`](https://github.com/foun10/easy-search-oxid/tree/b-7.x) | 7.0 – 7.5 | Twig |
+| 6.x | [`b-6.x`](https://github.com/foun10/easy-search-oxid/tree/b-6.x) | 6.2 – 6.5 | Smarty |
 
-The major version tracks the OXID line this module targets. There is no OXID 6 line
-today; if one is added it will be `6.x` on a `b-6.x` branch.
+The major version tracks the OXID line this module targets. This is the branch for OXID 7.
 
-**It can be made to run on OXID 6, and we have done that kind of port before.** The parts
-that do the actual work — the engines, the indexer, the correction dictionary, the facet
-counting — are plain PHP with no shop framework in them, and they carry over unchanged.
-What has to be adapted is the layer around them: the module uses readonly properties and
-other PHP 8.1 syntax that a 7.4 floor does not allow, its admin and storefront templates
-are Twig where OXID 6 is Smarty, and the storefront integration relies on OXID 7's
-theme-extension convention rather than Smarty's block system. That is a real piece of
-work, not a switch in the settings — so if you need EasySearch on an OXID 6 shop,
-[get in touch](#like-this-module) and we will talk about what it takes.
+**Running OXID 6.2 – 6.5?** Use the 6.x line: `composer require "foun10/easysearch:^6.0"`. It has
+the same engines, indexer, typo correction and facet counting, with Smarty templates for Wave and
+Flow, and runs from PHP 7.4. Its setup is described in the
+[README on `b-6.x`](https://github.com/foun10/easy-search-oxid/blob/b-6.x/README.md).
 
 ### Tested combinations
 
@@ -78,7 +74,7 @@ OXID 7.0 appears with 8.1 only, although the shop itself also runs on 8.0.
 ## Installation
 
 ```bash
-composer require foun10/easysearch
+composer require "foun10/easysearch:^7.0"
 ```
 
 Then, from the shop root:
@@ -565,7 +561,7 @@ Fehlertoleranz, Facetten-Filtern und Suggest. Gefiltert wird pro Variante, gezä
 Produkt — eine Bluse in Größe 38 taucht also nicht unter „Größe 42" auf, nur weil eine
 Geschwister-Variante passt. Als Backend dient wahlweise die Shop-Datenbank (MySQL/MariaDB)
 oder ein Meilisearch-Dienst; welches davon, ist eine Einstellung pro Subshop.
-Für OXID eShop 7.0 – 7.5.
+Dieser Branch ist für OXID eShop 7.0 – 7.5, `b-6.x` für 6.2 – 6.5.
 
 ## Changelog
 
@@ -585,7 +581,6 @@ Found a bug or missing a feature? Open an
 
 And if you need a hand with this module, or are wrestling with other OXID eShop
 challenges, feel free to reach out. We have been building and running OXID shops for years
-and are happy to help — **including a port of this module to OXID 6**, which is possible
-with the adjustments described under [Compatibility](#compatibility).
+and are happy to help.
 
 **Contact:** [foun10](https://github.com/foun10) — or — info@foun10.de
