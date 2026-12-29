@@ -40,6 +40,9 @@ push. This is not a statement of intent — if a combination is listed here, CI 
 
 <!-- ci-matrix:end -->
 
+The test shops are Community Edition. The module keeps its index and its settings per subshop,
+but Enterprise Edition and shops with several subshops have not been tested on this line.
+
 ## Features
 
 - **Typo tolerance that knows your catalogue.** Corrections are drawn from a dictionary
@@ -66,8 +69,11 @@ push. This is not a statement of intent — if a combination is listed here, CI 
 ## Installation
 
 ```bash
-composer require foun10/easysearch
+composer require "foun10/easysearch:^6.0"
 ```
+
+Keep the `^6.0`. Without it Composer may pick the 7.x line on a shop running PHP 8.1, and that
+line does not run on OXID 6.
 
 Then, from the shop root:
 

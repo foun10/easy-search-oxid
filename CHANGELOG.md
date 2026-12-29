@@ -7,7 +7,7 @@ All notable changes to this module are documented here. The format follows
 The major version tracks the OXID line this module targets, not a generation of the module:
 `6.x` on the `b-6.x` branch is for OXID 6, `7.x` on `b-7.x` for OXID 7.
 
-## [6.0.0] - unreleased
+## [6.0.0] - 2026-12-29
 
 First release for OXID 6.2 – 6.5, with the features of 7.0.0 for OXID 7: search with typo tolerance,
 facet filters on search, category and manufacturer pages, suggest, synonyms, search report,
