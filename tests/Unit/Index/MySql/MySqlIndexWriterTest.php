@@ -151,7 +151,7 @@ class MySqlIndexWriterTest extends TestCase
             ['foun10easysearchindex_s1_tmp', 'foun10easysearchindex_s2_tmp', 'foun10easysearchindex_s5_tmp'],
             array_values(array_filter(
                 $this->tables->shadowTableNames(),
-                static fn (string $name): bool => str_starts_with($name, 'foun10easysearchindex_s')
+                static fn (string $name): bool => strpos($name, 'foun10easysearchindex_s') === 0
             ))
         );
     }
@@ -235,13 +235,13 @@ class MySqlIndexWriterTest extends TestCase
     {
         $this->writer->begin([['shopId' => 1, 'langId' => 0], ['shopId' => 2, 'langId' => 0]]);
         $this->writer->write([
-            $this->document(id: 'doc-1', shopId: 1),
-            $this->document(id: 'doc-2', shopId: 2),
+            $this->document('doc-1', 1),
+            $this->document('doc-2', 2),
         ]);
 
         $inserts = array_values(array_filter(
             $this->writer->executedSql(),
-            static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO')
+            static fn (string $sql): bool => strpos($sql, 'INSERT INTO') === 0
         ));
 
         $this->assertStringContainsString('foun10easysearchindex_s1_tmp', $inserts[0]);
@@ -258,7 +258,7 @@ class MySqlIndexWriterTest extends TestCase
     public function testAShopThatOnlyAppearsInTheDocumentsIsPreparedToo(): void
     {
         $this->writer->begin($this->scope());
-        $this->writer->write([$this->document(id: 'doc-2', shopId: 2)]);
+        $this->writer->write([$this->document('doc-2', 2)]);
 
         $this->assertContains('foun10easysearchindex_s2_tmp', $this->tables->shadowTableNames());
     }
@@ -267,8 +267,8 @@ class MySqlIndexWriterTest extends TestCase
     {
         $this->writer->begin($this->scope());
         $this->writer->write([
-            $this->document(id: 'doc-1', attributes: [$this->attribute('at-color', 'v-red', 'Rot')]),
-            $this->document(id: 'doc-2', attributes: [$this->attribute('at-color', 'v-blue', 'Blau')]),
+            $this->document('doc-1', 1, 0, 'a-1', '', [$this->attribute('at-color', 'v-red', 'Rot')]),
+            $this->document('doc-2', 1, 0, 'a-1', '', [$this->attribute('at-color', 'v-blue', 'Blau')]),
         ]);
 
         $this->assertSame(['insert-documents', 'insert-attributes'], $this->writer->steps());
@@ -287,7 +287,7 @@ class MySqlIndexWriterTest extends TestCase
     public function testAnArticleWithoutAnInsertDateGetsNullRatherThanAnEmptyDate(): void
     {
         $this->writer->begin($this->scope());
-        $this->writer->write([$this->document(insertDate: null)]);
+        $this->writer->write([$this->document('doc-1', 1, 0, 'a-1', '', [], null)]);
 
         $sql = $this->writer->statementContaining('INSERT INTO');
 
@@ -298,7 +298,7 @@ class MySqlIndexWriterTest extends TestCase
     public function testTheInsertDateIsQuotedWhenThereIsOne(): void
     {
         $this->writer->begin($this->scope());
-        $this->writer->write([$this->document(insertDate: '2024-01-05')]);
+        $this->writer->write([$this->document('doc-1', 1, 0, 'a-1', '', [], '2024-01-05')]);
 
         $this->assertStringContainsString("'2024-01-05'", $this->writer->statementContaining('INSERT INTO'));
     }
@@ -310,8 +310,8 @@ class MySqlIndexWriterTest extends TestCase
     {
         $this->writer->begin($this->scope());
         $this->writer->write([
-            $this->document(id: 'doc-1', visible: true),
-            $this->document(id: 'doc-2', visible: false),
+            $this->document('doc-1', 1, 0, 'a-1', '', [], '2024-01-05', true),
+            $this->document('doc-2', 1, 0, 'a-1', '', [], '2024-01-05', false),
         ]);
 
         $sql = $this->writer->statementContaining('INSERT INTO');
@@ -323,7 +323,7 @@ class MySqlIndexWriterTest extends TestCase
     public function testCategoryPathsTravelInOneColumn(): void
     {
         $this->writer->begin($this->scope());
-        $this->writer->write([$this->document(categoryPaths: ['Damen > Waesche', 'Sale'])]);
+        $this->writer->write([$this->document('doc-1', 1, 0, 'a-1', '', [], '2024-01-05', true, ['Damen > Waesche', 'Sale'])]);
 
         $this->assertStringContainsString(
             "'Damen > Waesche %% Sale'",
@@ -339,7 +339,7 @@ class MySqlIndexWriterTest extends TestCase
     public function testAttributeRowsAreInsertedIgnoringCollisions(): void
     {
         $this->writer->begin($this->scope());
-        $this->writer->write([$this->document(attributes: [$this->attribute('at-color', 'v-red', 'Rot')])]);
+        $this->writer->write([$this->document('doc-1', 1, 0, 'a-1', '', [$this->attribute('at-color', 'v-red', 'Rot')])]);
 
         $sql = $this->writer->statementContaining('INSERT IGNORE');
 
@@ -364,11 +364,11 @@ class MySqlIndexWriterTest extends TestCase
     {
         $this->writer->begin($this->scope());
         $this->writer->write([
-            $this->document(id: 'doc-1', attributes: [
+            $this->document('doc-1', 1, 0, 'a-1', '', [
                 $this->attribute('at-color', 'v-red', 'Rot'),
                 $this->attribute('at-size', 'v-40', '40'),
             ]),
-            $this->document(id: 'doc-2', attributes: [
+            $this->document('doc-2', 1, 0, 'a-1', '', [
                 $this->attribute('at-color', 'v-blue', 'Blau'),
             ]),
         ]);
@@ -422,7 +422,7 @@ class MySqlIndexWriterTest extends TestCase
 
         $alters = array_values(array_filter(
             $this->writer->executedSql(),
-            static fn (string $sql): bool => str_starts_with($sql, 'ALTER TABLE')
+            static fn (string $sql): bool => strpos($sql, 'ALTER TABLE') === 0
         ));
 
         $this->assertSame(
@@ -560,7 +560,7 @@ class MySqlIndexWriterTest extends TestCase
     {
         $this->writer->allShopIds = [1, 2];
         $this->writer->begin($this->scope(2));
-        $this->writer->write([$this->document(shopId: 2)]);
+        $this->writer->write([$this->document('doc-1', 2)]);
         $this->writer->commit();
 
         $rename = $this->writer->statementContaining('RENAME TABLE');

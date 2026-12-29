@@ -75,7 +75,11 @@ class Search extends Search_parent
         // Counted here rather than in the engine: this runs once per search
         // page, where the facet endpoint and the suggest box run the same
         // query again and again.
-        $this->foun10GetSearchLogger()?->log($query, $result);
+        $searchLogger = $this->foun10GetSearchLogger();
+
+        if ($searchLogger !== null) {
+            $searchLogger->log($query, $result);
+        }
 
         return $this->foun10GetArticleListFactory()->fromIds($result->getProductIds());
     }

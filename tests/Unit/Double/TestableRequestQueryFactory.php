@@ -35,14 +35,20 @@ class TestableRequestQueryFactory extends RequestQueryFactory
     /** @var string[] */
     public array $rawReads = [];
 
-    protected function getEscapedParameter(string $parameter): mixed
+    /**
+     * @return mixed
+     */
+    protected function getEscapedParameter(string $parameter)
     {
         $this->escapedReads[] = $parameter;
 
         return $this->escaped[$parameter] ?? null;
     }
 
-    protected function getRawParameter(string $parameter): mixed
+    /**
+     * @return mixed
+     */
+    protected function getRawParameter(string $parameter)
     {
         $this->rawReads[] = $parameter;
 

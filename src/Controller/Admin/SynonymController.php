@@ -275,9 +275,7 @@ class SynonymController extends AdminController
      * Config, Language or Session object, so what the screen decides - which
      * language it edits, what a submitted row means, when a confirmation is
      * shown - can be proven without a shop.
-     */
-
-    /**
+     *
      * @return \OxidEsales\Eshop\Core\Request
      */
     protected function getRequest()
@@ -295,12 +293,18 @@ class SynonymController extends AdminController
         return (string) Registry::getLang()->translateString($key);
     }
 
-    protected function setSessionVariable(string $name, mixed $value): void
+    /**
+     * @param mixed $value
+     */
+    protected function setSessionVariable(string $name, $value): void
     {
         Registry::getSession()->setVariable($name, $value);
     }
 
-    protected function getSessionVariable(string $name): mixed
+    /**
+     * @return mixed
+     */
+    protected function getSessionVariable(string $name)
     {
         return Registry::getSession()->getVariable($name);
     }

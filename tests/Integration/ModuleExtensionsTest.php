@@ -138,7 +138,16 @@ class ModuleExtensionsTest extends TestCase
             }
 
             $own = new ReflectionMethod($moduleClass, $method);
+            if (PHP_VERSION_ID < 80100) {
+                $own->setAccessible(true);
+            }
+            if (PHP_VERSION_ID < 80100) {
+                $inherited->setAccessible(true);
+            }
             $inherited = new ReflectionMethod($parent, $method);
+            if (PHP_VERSION_ID < 80100) {
+                $inherited->setAccessible(true);
+            }
 
             if ($own->getNumberOfRequiredParameters() > $inherited->getNumberOfParameters()) {
                 $mismatched[] = $method;
@@ -248,6 +257,9 @@ class ModuleExtensionsTest extends TestCase
         $methods = [];
 
         foreach ((new ReflectionClass($moduleClass))->getMethods() as $method) {
+            if (PHP_VERSION_ID < 80100) {
+                $method->setAccessible(true);
+            }
             if ($method->getDeclaringClass()->getName() === $moduleClass) {
                 $methods[] = $method->getName();
             }

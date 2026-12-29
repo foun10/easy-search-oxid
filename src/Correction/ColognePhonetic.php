@@ -150,7 +150,7 @@ class ColognePhonetic
         }
 
         $first = substr($result, 0, 1);
-        $rest = str_replace('0', '', substr($result, 1));
+        $rest = str_replace('0', '', (string) substr($result, 1));
 
         return $first . $rest;
     }

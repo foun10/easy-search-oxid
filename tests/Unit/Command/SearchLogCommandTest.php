@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace foun10\EasySearch\Tests\Unit\Command;
 
+use foun10\EasySearch\Command\ExitCode;
 use foun10\EasySearch\Command\SearchLogCommand;
 use foun10\EasySearch\Log\Period;
 use foun10\EasySearch\Log\SearchLog;
@@ -103,7 +104,7 @@ class SearchLogCommandTest extends TestCase
             '1,000 searches over 120 distinct terms. 250 of them found nothing (25.0%), across 40 terms.',
             $this->display($tester)
         );
-        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertSame(ExitCode::SUCCESS, $tester->getStatusCode());
     }
 
     /**
@@ -196,7 +197,7 @@ class SearchLogCommandTest extends TestCase
 
         $tester = $this->tester();
 
-        $this->assertSame(Command::FAILURE, $tester->execute([]));
+        $this->assertSame(ExitCode::FAILURE, $tester->execute([]));
 
         $this->assertStringContainsString(
             'Could not read the search log: Table foun10easysearchlog does not exist'
@@ -219,7 +220,7 @@ class SearchLogCommandTest extends TestCase
 
         $tester = $this->tester();
 
-        $this->assertSame(Command::SUCCESS, $tester->execute([]));
+        $this->assertSame(ExitCode::SUCCESS, $tester->execute([]));
         $this->assertStringContainsString('Nothing logged yet for this scope.', $this->display($tester));
     }
 

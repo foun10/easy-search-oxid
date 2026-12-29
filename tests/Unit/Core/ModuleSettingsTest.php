@@ -6,134 +6,105 @@ namespace foun10\EasySearch\Tests\Unit\Core;
 
 use foun10\EasySearch\Core\ModuleSettings;
 use foun10\EasySearch\Tests\Unit\Double\TestableModuleSettings;
-use OxidEsales\EshopCommunity\Internal\Framework\Module\Facade\ModuleSettingServiceInterface;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
-use Symfony\Component\String\UnicodeString;
 
 /**
- * Typed access to the module settings, with two behaviours worth proving.
+ * Typed access to the module settings.
  *
- * The memoisation is not premature optimisation: OXID resolves a module setting
- * through the file-based project configuration, and one read was measured at
- * 15 ms. The facet sidebar asks for the value limit once per facet, so eight
- * facets spent 120 ms answering the same question - on a page where the search
- * itself takes single-digit milliseconds.
- *
- * And it is keyed by shop rather than by name alone, because a console command
- * walks every subshop in one process. A value cached across that switch would
- * be the wrong shop's.
+ * OXID 6 hands settings back untyped and answers null for one that was never
+ * stored. Both have to be invisible to the rest of the module, which runs under
+ * strict_types and would fail on either.
  */
 class ModuleSettingsTest extends TestCase
 {
-    private function service(): ModuleSettingServiceInterface
+    /**
+     * Every getter, with a value in the form the shop stores it.
+     *
+     * @return array<string, array{string, string, mixed, mixed}>
+     */
+    public function provideSettings(): array
     {
-        return $this->createMock(ModuleSettingServiceInterface::class);
-    }
-
-    public function testAStringSettingIsReadThroughTheService(): void
-    {
-        $service = $this->service();
-        $service->method('getString')->willReturn(new UnicodeString('meilisearch'));
-
-        $settings = new TestableModuleSettings($service);
-
-        $this->assertSame('meilisearch', $settings->getEngine());
-    }
-
-    public function testTypedGettersReturnTheirOwnTypes(): void
-    {
-        $service = $this->service();
-        $service->method('getInteger')->willReturn(30);
-        $service->method('getBoolean')->willReturn(true);
-
-        $settings = new TestableModuleSettings($service);
-
-        $this->assertSame(30, $settings->getFacetValueLimit());
-        $this->assertTrue($settings->isCorrectionEnabled());
+        return [
+            'engine' => ['getEngine', 'FOUN10EASYSEARCH_ENGINE', 'meilisearch', 'meilisearch'],
+            'host' => ['getMeiliHost', 'FOUN10EASYSEARCH_MEILI_HOST', 'http://meili:7700', 'http://meili:7700'],
+            'key' => ['getMeiliApiKey', 'FOUN10EASYSEARCH_MEILI_KEY', 'secret', 'secret'],
+            'prefix' => ['getMeiliIndexPrefix', 'FOUN10EASYSEARCH_MEILI_PREFIX', 'live', 'live'],
+            'log' => ['isSearchLogEnabled', 'FOUN10EASYSEARCH_LOG_ENABLED', false, false],
+            'parent attributes' => ['useParentAttributes', 'FOUN10EASYSEARCH_PARENT_ATTRIBUTES', false, false],
+            'term length' => ['getMinTermLength', 'FOUN10EASYSEARCH_MIN_TERM_LENGTH', '4', 4],
+            'correction' => ['isCorrectionEnabled', 'FOUN10EASYSEARCH_CORRECTION_ENABLED', false, false],
+            'auto apply' => ['isCorrectionAutoApplied', 'FOUN10EASYSEARCH_CORRECTION_AUTO_APPLY', false, false],
+            'max hits' => ['getCorrectionMaxHits', 'FOUN10EASYSEARCH_CORRECTION_MAX_HITS', '3', 3],
+            'min frequency' => ['getCorrectionMinFrequency', 'FOUN10EASYSEARCH_CORRECTION_MIN_FREQUENCY', '5', 5],
+            'notice' => ['isCorrectionHintVisible', 'FOUN10EASYSEARCH_SHOW_CORRECTION', false, false],
+            'facet values' => ['getFacetValueLimit', 'FOUN10EASYSEARCH_FACET_VALUE_LIMIT', '12', 12],
+            'suggest terms' => ['getSuggestTermLimit', 'FOUN10EASYSEARCH_SUGGEST_LIMIT_TERMS', '8', 8],
+            'suggest products' => ['getSuggestProductLimit', 'FOUN10EASYSEARCH_SUGGEST_LIMIT_PRODUCTS', '9', 9],
+        ];
     }
 
     /**
-     * The point of the cache: the sidebar asks for the same value once per
-     * facet, and each miss costs a project-configuration read.
+     * @dataProvider provideSettings
+     *
+     * @param mixed $stored
+     * @param mixed $expected
      */
-    public function testTheSameSettingIsReadOnlyOncePerShop(): void
-    {
-        $service = $this->service();
-        $service->expects($this->once())->method('getInteger')->willReturn(30);
+    public function testAStoredValueIsReturnedInItsOwnType(
+        string $getter,
+        string $name,
+        $stored,
+        $expected
+    ): void {
+        $settings = new TestableModuleSettings([$name => $stored]);
 
-        $settings = new TestableModuleSettings($service);
-
-        $settings->getFacetValueLimit();
-        $settings->getFacetValueLimit();
-        $settings->getFacetValueLimit();
+        $this->assertSame($expected, $settings->$getter());
     }
 
     /**
-     * Different settings are cached independently - one read must not satisfy
-     * another key.
+     * @dataProvider provideSettings
      */
-    public function testDifferentSettingsAreCachedSeparately(): void
+    public function testAMissingValueFallsBackToTheDefault(string $getter, string $name): void
     {
-        $service = $this->service();
-        $service->expects($this->exactly(2))->method('getInteger')->willReturnOnConsecutiveCalls(30, 6);
+        $settings = new TestableModuleSettings();
 
-        $settings = new TestableModuleSettings($service);
-
-        $this->assertSame(30, $settings->getFacetValueLimit());
-        $this->assertSame(6, $settings->getSuggestTermLimit());
-        $this->assertSame(30, $settings->getFacetValueLimit(), 'served from the cache');
+        $this->assertSame(ModuleSettings::DEFAULTS[$name], $settings->$getter());
     }
 
     /**
-     * The case the shop key exists for: a console command walks every subshop
-     * in one process, and each has its own configuration.
+     * The defaults exist twice: OXID stores the ones from metadata.php, this
+     * module falls back to its own. They may not disagree.
      */
-    public function testASettingIsReReadWhenTheShopChanges(): void
+    public function testTheDefaultsAreTheOnesFromTheMetadata(): void
     {
-        $service = $this->service();
-        $service->expects($this->exactly(2))->method('getInteger')->willReturnOnConsecutiveCalls(30, 12);
+        $aModule = [];
+        require __DIR__ . '/../../../metadata.php';
 
-        $settings = new TestableModuleSettings($service);
-
-        $this->assertSame(30, $settings->getFacetValueLimit());
-
-        $settings->shopId = 2;
-
-        $this->assertSame(12, $settings->getFacetValueLimit(), 'shop 2 has its own value');
+        $this->assertSame(
+            array_column($aModule['settings'], 'value', 'name'),
+            ModuleSettings::DEFAULTS
+        );
     }
 
-    public function testAShopReturnedToIsStillCached(): void
+    public function testEveryDefaultHasAGetter(): void
     {
-        $service = $this->service();
-        $service->expects($this->exactly(2))->method('getInteger')->willReturnOnConsecutiveCalls(30, 12);
-
-        $settings = new TestableModuleSettings($service);
-
-        $settings->getFacetValueLimit();
-        $settings->shopId = 2;
-        $settings->getFacetValueLimit();
-        $settings->shopId = 1;
-
-        $this->assertSame(30, $settings->getFacetValueLimit(), 'shop 1 was never evicted');
+        $this->assertSame(
+            array_keys(ModuleSettings::DEFAULTS),
+            array_column($this->provideSettings(), 1)
+        );
     }
 
     /**
-     * Settings only reach the shop through oe:module:install and
-     * oe:module:deploy-configurations. Between a deployment that adds one and
-     * the command that pushes it, a read throws - and for the connector
-     * settings that must not take the shop down.
+     * An empty field is an answer, not a missing one.
      */
-    public function testAConnectorSettingThatDoesNotExistYetReadsAsEmpty(): void
+    public function testZeroAndFalseAreNotReplacedByTheDefault(): void
     {
-        $service = $this->service();
-        $service->method('getString')->willThrowException(new RuntimeException('setting not found'));
+        $settings = new TestableModuleSettings([
+            'FOUN10EASYSEARCH_FACET_VALUE_LIMIT' => '0',
+            'FOUN10EASYSEARCH_LOG_ENABLED' => false,
+        ]);
 
-        $settings = new TestableModuleSettings($service);
-
-        $this->assertSame('', $settings->getMeiliHost());
-        $this->assertSame('', $settings->getMeiliApiKey());
-        $this->assertSame('', $settings->getMeiliIndexPrefix());
+        $this->assertSame(0, $settings->getFacetValueLimit());
+        $this->assertFalse($settings->isSearchLogEnabled());
     }
 
     /**
@@ -142,28 +113,9 @@ class ModuleSettingsTest extends TestCase
      */
     public function testConnectorSettingsAreTrimmed(): void
     {
-        $service = $this->service();
-        $service->method('getString')->willReturn(new UnicodeString('  http://meili:7700  '));
-
-        $settings = new TestableModuleSettings($service);
+        $settings = new TestableModuleSettings(['FOUN10EASYSEARCH_MEILI_HOST' => '  http://meili:7700  ']);
 
         $this->assertSame('http://meili:7700', $settings->getMeiliHost());
-    }
-
-    /**
-     * A failing read is cached like any other, so a missing setting does not
-     * throw once per facet on the same page.
-     */
-    public function testAFailedReadIsNotRetriedOnEveryCall(): void
-    {
-        $service = $this->service();
-        $service->expects($this->once())->method('getString')
-            ->willThrowException(new RuntimeException('setting not found'));
-
-        $settings = new TestableModuleSettings($service);
-
-        $settings->getMeiliHost();
-        $settings->getMeiliHost();
     }
 
     public function testTheModuleIdAndEngineNamesAreStable(): void

@@ -18,8 +18,11 @@ use foun10\EasySearch\Meili\MeiliConfiguration;
  */
 class TestableMeiliConfiguration extends MeiliConfiguration
 {
-    public function __construct(public string $prefix = 'foun10easysearch')
+    public string $prefix;
+
+    public function __construct(string $prefix = 'foun10easysearch')
     {
+        $this->prefix = $prefix;
     }
 
     public function getIndexPrefix(): string

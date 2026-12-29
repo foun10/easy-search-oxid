@@ -78,7 +78,7 @@ class SpellCorrectorTest extends TestCase
 
     public function testNothingHappensWhenCorrectionIsSwitchedOff(): void
     {
-        $corrector = $this->corrector(enabled: false);
+        $corrector = $this->corrector(false);
         $corrector->candidates = $this->candidates([['nachthemd', 40]]);
 
         $this->assertNull($corrector->correct('nachtemd', self::SHOP, self::LANG));
@@ -105,7 +105,7 @@ class SpellCorrectorTest extends TestCase
      */
     public function testAWordProtectedByASynonymRuleIsNeverCorrected(): void
     {
-        $corrector = $this->corrector(knownWords: ['bralette']);
+        $corrector = $this->corrector(true, 2, 2, ['bralette']);
         $corrector->candidates = $this->candidates([['bralett', 80]]);
 
         $this->assertNull($corrector->correct('bralette', self::SHOP, self::LANG));

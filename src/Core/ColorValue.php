@@ -28,10 +28,13 @@ class ColorValue
      */
     protected const PATTERN = '/^(.*)_(#[0-9a-fA-F]{3,8})$/';
 
-    public function __construct(
-        protected readonly string $name,
-        protected readonly ?string $hex
-    ) {
+    protected string $name;
+    protected ?string $hex;
+
+    public function __construct(string $name, ?string $hex)
+    {
+        $this->name = $name;
+        $this->hex = $hex;
     }
 
     public static function parse(string $value): self

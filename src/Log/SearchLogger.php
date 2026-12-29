@@ -60,11 +60,15 @@ class SearchLogger
      */
     protected array $counted = [];
 
-    public function __construct(
-        protected Normalizer $normalizer,
-        protected ModuleSettings $moduleSettings,
-        protected TermFilter $termFilter
-    ) {
+    protected Normalizer $normalizer;
+    protected ModuleSettings $moduleSettings;
+    protected TermFilter $termFilter;
+
+    public function __construct(Normalizer $normalizer, ModuleSettings $moduleSettings, TermFilter $termFilter)
+    {
+        $this->normalizer = $normalizer;
+        $this->moduleSettings = $moduleSettings;
+        $this->termFilter = $termFilter;
     }
 
     /**

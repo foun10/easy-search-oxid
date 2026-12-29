@@ -17,35 +17,93 @@ namespace foun10\EasySearch\Index;
  */
 class IndexDocument
 {
+    protected string $id;
+    protected int $shopId;
+    protected int $langId;
+    protected string $articleId;
+    protected string $parentId;
+    protected string $groupId;
+    protected string $title;
+    protected string $artNum;
+    protected string $ean;
+    protected string $mpn;
+    protected string $brand;
+    protected string $manufacturerId;
+
+    /**
+     * @var string[]
+     */
+    protected array $categoryPaths;
+
+    /**
+     * @var array<int, array{attributeId: string, title: string, valueId: string, value: string, hex: string|null}>
+     */
+    protected array $attributes;
+
+    protected string $searchText;
+    protected string $boostText;
+    protected float $price;
+    protected float $stock;
+    protected int $soldAmount;
+    protected ?string $insertDate;
+    protected bool $visible;
+
+    /**
+     * @var string[]
+     */
+    protected array $categoryIds;
+
     /**
      * @param string[] $categoryPaths Full paths, e.g. "Damen > Waesche > BHs"
      * @param array<int, array{attributeId: string, title: string, valueId: string, value: string, hex: string|null}> $attributes
      * @param string[] $categoryIds
      */
     public function __construct(
-        protected readonly string $id,
-        protected readonly int $shopId,
-        protected readonly int $langId,
-        protected readonly string $articleId,
-        protected readonly string $parentId,
-        protected readonly string $groupId,
-        protected readonly string $title,
-        protected readonly string $artNum,
-        protected readonly string $ean,
-        protected readonly string $mpn,
-        protected readonly string $brand,
-        protected readonly string $manufacturerId,
-        protected readonly array $categoryPaths,
-        protected readonly array $attributes,
-        protected readonly string $searchText,
-        protected readonly string $boostText,
-        protected readonly float $price,
-        protected readonly float $stock,
-        protected readonly int $soldAmount,
-        protected readonly ?string $insertDate,
-        protected readonly bool $visible,
-        protected readonly array $categoryIds = []
+        string $id,
+        int $shopId,
+        int $langId,
+        string $articleId,
+        string $parentId,
+        string $groupId,
+        string $title,
+        string $artNum,
+        string $ean,
+        string $mpn,
+        string $brand,
+        string $manufacturerId,
+        array $categoryPaths,
+        array $attributes,
+        string $searchText,
+        string $boostText,
+        float $price,
+        float $stock,
+        int $soldAmount,
+        ?string $insertDate,
+        bool $visible,
+        array $categoryIds = []
     ) {
+        $this->id = $id;
+        $this->shopId = $shopId;
+        $this->langId = $langId;
+        $this->articleId = $articleId;
+        $this->parentId = $parentId;
+        $this->groupId = $groupId;
+        $this->title = $title;
+        $this->artNum = $artNum;
+        $this->ean = $ean;
+        $this->mpn = $mpn;
+        $this->brand = $brand;
+        $this->manufacturerId = $manufacturerId;
+        $this->categoryPaths = $categoryPaths;
+        $this->attributes = $attributes;
+        $this->searchText = $searchText;
+        $this->boostText = $boostText;
+        $this->price = $price;
+        $this->stock = $stock;
+        $this->soldAmount = $soldAmount;
+        $this->insertDate = $insertDate;
+        $this->visible = $visible;
+        $this->categoryIds = $categoryIds;
     }
 
     public function getId(): string

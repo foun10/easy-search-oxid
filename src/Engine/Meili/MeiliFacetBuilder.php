@@ -42,13 +42,24 @@ use foun10\EasySearch\Meili\MeiliException;
  */
 class MeiliFacetBuilder
 {
+    protected MeiliClient $client;
+    protected MeiliConfiguration $configuration;
+    protected FilterBuilder $filterBuilder;
+    protected AttributeConfiguration $attributeConfiguration;
+    protected FacetAssembler $facetAssembler;
+
     public function __construct(
-        protected MeiliClient $client,
-        protected MeiliConfiguration $configuration,
-        protected FilterBuilder $filterBuilder,
-        protected AttributeConfiguration $attributeConfiguration,
-        protected FacetAssembler $facetAssembler
+        MeiliClient $client,
+        MeiliConfiguration $configuration,
+        FilterBuilder $filterBuilder,
+        AttributeConfiguration $attributeConfiguration,
+        FacetAssembler $facetAssembler
     ) {
+        $this->client = $client;
+        $this->configuration = $configuration;
+        $this->filterBuilder = $filterBuilder;
+        $this->attributeConfiguration = $attributeConfiguration;
+        $this->facetAssembler = $facetAssembler;
     }
 
     /**

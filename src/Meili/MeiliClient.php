@@ -37,9 +37,11 @@ class MeiliClient
      */
     protected const POLL_INTERVAL_MICROSECONDS = 50000;
 
-    public function __construct(
-        protected MeiliConfiguration $configuration
-    ) {
+    protected MeiliConfiguration $configuration;
+
+    public function __construct(MeiliConfiguration $configuration)
+    {
+        $this->configuration = $configuration;
     }
 
     /**

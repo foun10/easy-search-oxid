@@ -35,13 +35,21 @@ class SpySearchEngine implements SearchEngineInterface
     public int $delayMicroseconds = 0;
 
     /**
+     * @var string[]
+     */
+    public array $productIds;
+
+    public int $totalCount;
+    public array $facets;
+
+    /**
      * @param string[] $productIds
      */
-    public function __construct(
-        public array $productIds = [],
-        public int $totalCount = 0,
-        public array $facets = []
-    ) {
+    public function __construct(array $productIds = [], int $totalCount = 0, array $facets = [])
+    {
+        $this->productIds = $productIds;
+        $this->totalCount = $totalCount;
+        $this->facets = $facets;
     }
 
     public function search(SearchQuery $query): SearchResult

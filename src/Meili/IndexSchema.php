@@ -66,8 +66,8 @@ class IndexSchema
 
     public static function attributeIdFromFacetField(string $field): string
     {
-        return str_starts_with($field, self::FIELD_FACET_PREFIX)
-            ? substr($field, strlen(self::FIELD_FACET_PREFIX))
+        return strpos($field, self::FIELD_FACET_PREFIX) === 0
+            ? (string) substr($field, strlen(self::FIELD_FACET_PREFIX))
             : $field;
     }
 

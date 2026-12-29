@@ -13,19 +13,42 @@ namespace foun10\EasySearch\Engine\Result;
 class SearchResult
 {
     /**
+     * @var string[]
+     */
+    protected array $productIds;
+
+    protected int $totalCount;
+
+    /**
+     * @var Facet[]
+     */
+    protected array $facets;
+
+    protected ?Correction $correction;
+    protected float $duration;
+
+    /**
      * @param string[] $productIds Parent article IDs in hit order
      * @param Facet[]  $facets
      */
     public function __construct(
-        protected readonly array $productIds,
-        protected readonly int $totalCount,
-        protected readonly array $facets = [],
-        protected readonly ?Correction $correction = null,
-        protected readonly float $duration = 0.0
+        array $productIds,
+        int $totalCount,
+        array $facets = [],
+        ?Correction $correction = null,
+        float $duration = 0.0
     ) {
+        $this->productIds = $productIds;
+        $this->totalCount = $totalCount;
+        $this->facets = $facets;
+        $this->correction = $correction;
+        $this->duration = $duration;
     }
 
-    public static function empty(?Correction $correction = null): static
+    /**
+     * @return static
+     */
+    public static function empty(?Correction $correction = null)
     {
         return new static([], 0, [], $correction);
     }

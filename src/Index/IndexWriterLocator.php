@@ -18,11 +18,18 @@ use InvalidArgumentException;
  */
 class IndexWriterLocator
 {
+    protected ModuleSettings $moduleSettings;
+    protected MySqlIndexWriter $mySqlIndexWriter;
+    protected MeiliIndexWriter $meiliIndexWriter;
+
     public function __construct(
-        protected ModuleSettings $moduleSettings,
-        protected MySqlIndexWriter $mySqlIndexWriter,
-        protected MeiliIndexWriter $meiliIndexWriter
+        ModuleSettings $moduleSettings,
+        MySqlIndexWriter $mySqlIndexWriter,
+        MeiliIndexWriter $meiliIndexWriter
     ) {
+        $this->moduleSettings = $moduleSettings;
+        $this->mySqlIndexWriter = $mySqlIndexWriter;
+        $this->meiliIndexWriter = $meiliIndexWriter;
     }
 
     public function getConfigured(): IndexWriterInterface

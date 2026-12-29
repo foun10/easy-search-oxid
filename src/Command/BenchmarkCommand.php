@@ -53,10 +53,15 @@ class BenchmarkCommand extends Command
      */
     protected const DEFAULT_SAMPLE = 20;
 
+    protected EngineLocator $engineLocator;
+    protected SearchLog $searchLog;
+
     public function __construct(
-        protected EngineLocator $engineLocator,
-        protected SearchLog $searchLog
+        EngineLocator $engineLocator,
+        SearchLog $searchLog
     ) {
+        $this->engineLocator = $engineLocator;
+        $this->searchLog = $searchLog;
         parent::__construct(null);
     }
 
@@ -123,14 +128,14 @@ class BenchmarkCommand extends Command
         } catch (InvalidArgumentException $exception) {
             $style->error($exception->getMessage());
 
-            return Command::FAILURE;
+            return ExitCode::FAILURE;
         }
 
         $style->title('Search connector benchmark');
         $style->text(sprintf('Shop %d, language %d, %d runs per scenario, %d hits per page', $shopId, $langId, $runs, $limit));
 
         if (!$this->reportAvailability($engines, $shopId, $langId, $style)) {
-            return Command::FAILURE;
+            return ExitCode::FAILURE;
         }
 
         $scenarios = $this->buildScenarios($input, $shopId, $langId, $limit, $engines);
@@ -172,7 +177,7 @@ class BenchmarkCommand extends Command
             $style->text('Raw measurements written to ' . $jsonPath);
         }
 
-        return Command::SUCCESS;
+        return ExitCode::SUCCESS;
     }
 
     /**
@@ -410,7 +415,7 @@ class BenchmarkCommand extends Command
             sort($durations);
 
             $perEngine[$name] = [
-                'hits' => $result?->getTotalCount() ?? 0,
+                'hits' => $result === null ? 0 : $result->getTotalCount(),
                 'facets' => $result === null ? 0 : count($result->getFacets()),
                 'median' => $this->percentile($durations, 0.5),
                 'p95' => $this->percentile($durations, 0.95),
@@ -419,7 +424,7 @@ class BenchmarkCommand extends Command
                 'durations' => $durations,
             ];
 
-            $topIds[$name] = $result?->getProductIds() ?? [];
+            $topIds[$name] = $result === null ? [] : $result->getProductIds();
 
             $rows[] = [
                 $name,

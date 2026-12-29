@@ -21,30 +21,47 @@ class Correction
     public const MODE_APPLIED = 'applied';
     public const MODE_SUGGESTED = 'suggested';
 
+    protected string $original;
+    protected string $corrected;
+    protected string $mode;
+    protected int $distance;
+    protected int $correctedHits;
+
     public function __construct(
-        protected readonly string $original,
-        protected readonly string $corrected,
-        protected readonly string $mode = self::MODE_APPLIED,
-        protected readonly int $distance = 0,
-        protected readonly int $correctedHits = 0
+        string $original,
+        string $corrected,
+        string $mode = self::MODE_APPLIED,
+        int $distance = 0,
+        int $correctedHits = 0
     ) {
+        $this->original = $original;
+        $this->corrected = $corrected;
+        $this->mode = $mode;
+        $this->distance = $distance;
+        $this->correctedHits = $correctedHits;
     }
 
+    /**
+     * @return static
+     */
     public static function applied(
         string $original,
         string $corrected,
         int $distance,
         int $correctedHits
-    ): static {
+    ) {
         return new static($original, $corrected, self::MODE_APPLIED, $distance, $correctedHits);
     }
 
+    /**
+     * @return static
+     */
     public static function suggested(
         string $original,
         string $corrected,
         int $distance,
         int $correctedHits
-    ): static {
+    ) {
         return new static($original, $corrected, self::MODE_SUGGESTED, $distance, $correctedHits);
     }
 

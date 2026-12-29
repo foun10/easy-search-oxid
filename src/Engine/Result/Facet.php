@@ -17,16 +17,32 @@ class Facet
     public const TYPE_COLOR = 'color';
     public const TYPE_RANGE = 'range';
 
+    protected string $attributeId;
+    protected string $title;
+
+    /**
+     * @var FacetValue[]
+     */
+    protected array $values;
+
+    protected string $type;
+    protected int $position;
+
     /**
      * @param FacetValue[] $values
      */
     public function __construct(
-        protected readonly string $attributeId,
-        protected readonly string $title,
-        protected readonly array $values,
-        protected readonly string $type = self::TYPE_LIST,
-        protected readonly int $position = 0
+        string $attributeId,
+        string $title,
+        array $values,
+        string $type = self::TYPE_LIST,
+        int $position = 0
     ) {
+        $this->attributeId = $attributeId;
+        $this->title = $title;
+        $this->values = $values;
+        $this->type = $type;
+        $this->position = $position;
     }
 
     public function getAttributeId(): string

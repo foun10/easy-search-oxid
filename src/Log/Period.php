@@ -31,13 +31,19 @@ class Period
      */
     protected const DAY_CONTEXT = 13;
 
-    protected function __construct(
-        protected string $name,
-        protected string $from,
-        protected string $to,
-        protected string $granularity,
-        protected string $seriesFrom
-    ) {
+    protected string $name;
+    protected string $from;
+    protected string $to;
+    protected string $granularity;
+    protected string $seriesFrom;
+
+    protected function __construct(string $name, string $from, string $to, string $granularity, string $seriesFrom)
+    {
+        $this->name = $name;
+        $this->from = $from;
+        $this->to = $to;
+        $this->granularity = $granularity;
+        $this->seriesFrom = $seriesFrom;
     }
 
     /**
@@ -58,29 +64,32 @@ class Period
         $today = $today ?? date('Y-m-d');
         $time = strtotime($today) ?: time();
 
-        return match ($name) {
-            self::DAY => new self(
-                self::DAY,
-                $today,
-                $today,
-                self::GRANULARITY_DAY,
-                date('Y-m-d', strtotime('-' . self::DAY_CONTEXT . ' days', $time) ?: $time)
-            ),
-            self::YEAR => new self(
-                self::YEAR,
-                date('Y-01-01', $time),
-                date('Y-12-31', $time),
-                self::GRANULARITY_MONTH,
-                date('Y-01-01', $time)
-            ),
-            default => new self(
-                self::MONTH,
-                date('Y-m-01', $time),
-                date('Y-m-t', $time),
-                self::GRANULARITY_DAY,
-                date('Y-m-01', $time)
-            ),
-        };
+        switch ($name) {
+            case self::DAY:
+                return new self(
+                    self::DAY,
+                    $today,
+                    $today,
+                    self::GRANULARITY_DAY,
+                    date('Y-m-d', strtotime('-' . self::DAY_CONTEXT . ' days', $time) ?: $time)
+                );
+            case self::YEAR:
+                return new self(
+                    self::YEAR,
+                    date('Y-01-01', $time),
+                    date('Y-12-31', $time),
+                    self::GRANULARITY_MONTH,
+                    date('Y-01-01', $time)
+                );
+            default:
+                return new self(
+                    self::MONTH,
+                    date('Y-m-01', $time),
+                    date('Y-m-t', $time),
+                    self::GRANULARITY_DAY,
+                    date('Y-m-01', $time)
+                );
+        }
     }
 
     /**

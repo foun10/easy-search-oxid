@@ -15,11 +15,16 @@ use RuntimeException;
  */
 class MeiliException extends RuntimeException
 {
+    protected int $status;
+    protected string $errorCode;
+
     public function __construct(
         string $message,
-        protected readonly int $status = 0,
-        protected readonly string $errorCode = ''
+        int $status = 0,
+        string $errorCode = ''
     ) {
+        $this->status = $status;
+        $this->errorCode = $errorCode;
         parent::__construct($message, $status);
     }
 

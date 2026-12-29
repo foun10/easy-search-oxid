@@ -161,14 +161,17 @@ class IndexController extends AdminController
             $langId
         );
 
-        if ($value === '' || str_starts_with($value, '0000')) {
+        if ($value === '' || strpos($value, '0000') === 0) {
             return '';
         }
 
         return $this->formatDate($value);
     }
 
-    protected function scalar(string $sql, int $shopId, int $langId): mixed
+    /**
+     * @return mixed
+     */
+    protected function scalar(string $sql, int $shopId, int $langId)
     {
         try {
             $rows = $this->query($sql, [':shopId' => $shopId, ':langId' => $langId]);

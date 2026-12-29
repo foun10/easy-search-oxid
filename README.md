@@ -40,12 +40,10 @@ push. This is not a statement of intent — if a combination is listed here, CI 
 
 | OXID eShop | PHP |
 |---|---|
-| 7.0 | 8.1 |
-| 7.1 | 8.1, 8.2 |
-| 7.2 | 8.2, 8.3 |
-| 7.3 | 8.2, 8.3, 8.4 |
-| 7.4 | 8.2, 8.3, 8.4 |
-| 7.5 | 8.3, 8.4, 8.5 |
+| 6.2 | 7.4 |
+| 6.3 | 7.4, 8.0 |
+| 6.4 | 7.4, 8.0 |
+| 6.5 | 7.4, 8.0, 8.1 |
 
 <!-- ci-matrix:end -->
 

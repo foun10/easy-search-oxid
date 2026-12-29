@@ -58,7 +58,7 @@ class TestableMySqlIndexWriter extends MySqlIndexWriter
     public function statementContaining(string $needle): string
     {
         foreach ($this->executedSql() as $sql) {
-            if (str_contains($sql, $needle)) {
+            if (strpos($sql, $needle) !== false) {
                 return $sql;
             }
         }
@@ -70,7 +70,7 @@ class TestableMySqlIndexWriter extends MySqlIndexWriter
     {
         return count(array_filter(
             $this->executedSql(),
-            static fn (string $sql): bool => str_contains($sql, $needle)
+            static fn (string $sql): bool => strpos($sql, $needle) !== false
         ));
     }
 
@@ -87,25 +87,25 @@ class TestableMySqlIndexWriter extends MySqlIndexWriter
         foreach ($this->executedSql() as $sql) {
             $sql = ltrim($sql);
 
-            if (str_starts_with($sql, 'DROP TEMPORARY')) {
+            if (strpos($sql, 'DROP TEMPORARY') === 0) {
                 $steps[] = 'drop-label-choice';
-            } elseif (str_starts_with($sql, 'CREATE TEMPORARY')) {
+            } elseif (strpos($sql, 'CREATE TEMPORARY') === 0) {
                 $steps[] = 'create-label-choice';
-            } elseif (str_contains($sql, 'INSERT INTO ' . self::TABLE_LABEL_CHOICE)) {
+            } elseif (strpos($sql, 'INSERT INTO ' . self::TABLE_LABEL_CHOICE) !== false) {
                 $steps[] = 'fill-label-choice';
-            } elseif (str_starts_with($sql, 'INSERT INTO') && str_contains($sql, 'indexattributegroup')) {
+            } elseif (strpos($sql, 'INSERT INTO') === 0 && strpos($sql, 'indexattributegroup') !== false) {
                 $steps[] = 'fill-attribute-groups';
-            } elseif (str_starts_with($sql, 'INSERT INTO') && str_contains($sql, 'indexcategory')) {
+            } elseif (strpos($sql, 'INSERT INTO') === 0 && strpos($sql, 'indexcategory') !== false) {
                 $steps[] = 'insert-categories';
-            } elseif (str_starts_with($sql, 'ALTER TABLE')) {
+            } elseif (strpos($sql, 'ALTER TABLE') === 0) {
                 $steps[] = 'add-fulltext';
-            } elseif (str_starts_with($sql, 'RENAME TABLE')) {
+            } elseif (strpos($sql, 'RENAME TABLE') === 0) {
                 $steps[] = 'swap';
-            } elseif (str_starts_with($sql, 'INSERT IGNORE')) {
+            } elseif (strpos($sql, 'INSERT IGNORE') === 0) {
                 $steps[] = 'insert-attributes';
-            } elseif (str_starts_with($sql, 'INSERT INTO')) {
+            } elseif (strpos($sql, 'INSERT INTO') === 0) {
                 $steps[] = 'insert-documents';
-            } elseif (str_starts_with($sql, 'DELETE')) {
+            } elseif (strpos($sql, 'DELETE') === 0) {
                 $steps[] = 'delete';
             } else {
                 $steps[] = 'other';
@@ -119,7 +119,7 @@ class TestableMySqlIndexWriter extends MySqlIndexWriter
     {
         $this->statements[] = ['sql' => $sql, 'parameters' => $parameters];
 
-        if ($this->failWhenSqlContains !== '' && str_contains($sql, $this->failWhenSqlContains)) {
+        if ($this->failWhenSqlContains !== '' && strpos($sql, $this->failWhenSqlContains) !== false) {
             throw new RuntimeException('the database refused the statement');
         }
     }

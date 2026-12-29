@@ -34,13 +34,24 @@ class SpellCorrector
      */
     protected const CANDIDATE_LIMIT = 400;
 
+    protected Normalizer $normalizer;
+    protected DamerauLevenshtein $damerauLevenshtein;
+    protected ColognePhonetic $colognePhonetic;
+    protected ModuleSettings $moduleSettings;
+    protected SynonymExpander $synonymExpander;
+
     public function __construct(
-        protected Normalizer $normalizer,
-        protected DamerauLevenshtein $damerauLevenshtein,
-        protected ColognePhonetic $colognePhonetic,
-        protected ModuleSettings $moduleSettings,
-        protected SynonymExpander $synonymExpander
+        Normalizer $normalizer,
+        DamerauLevenshtein $damerauLevenshtein,
+        ColognePhonetic $colognePhonetic,
+        ModuleSettings $moduleSettings,
+        SynonymExpander $synonymExpander
     ) {
+        $this->normalizer = $normalizer;
+        $this->damerauLevenshtein = $damerauLevenshtein;
+        $this->colognePhonetic = $colognePhonetic;
+        $this->moduleSettings = $moduleSettings;
+        $this->synonymExpander = $synonymExpander;
     }
 
     /**

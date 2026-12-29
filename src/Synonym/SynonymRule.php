@@ -30,12 +30,17 @@ class SynonymRule
 
     public const TYPES = [self::TYPE_BOTH, self::TYPE_ONEWAY];
 
-    public function __construct(
-        protected readonly string $type,
-        protected readonly string $term,
-        protected readonly string $synonyms,
-        protected readonly bool $active = true
-    ) {
+    protected string $type;
+    protected string $term;
+    protected string $synonyms;
+    protected bool $active;
+
+    public function __construct(string $type, string $term, string $synonyms, bool $active = true)
+    {
+        $this->type = $type;
+        $this->term = $term;
+        $this->synonyms = $synonyms;
+        $this->active = $active;
     }
 
     public function getType(): string

@@ -13,12 +13,17 @@ namespace foun10\EasySearch\Correction;
  */
 class CorrectedTerm
 {
-    public function __construct(
-        protected readonly string $original,
-        protected readonly string $corrected,
-        protected readonly int $maxDistance,
-        protected readonly int $correctedTokenCount
-    ) {
+    protected string $original;
+    protected string $corrected;
+    protected int $maxDistance;
+    protected int $correctedTokenCount;
+
+    public function __construct(string $original, string $corrected, int $maxDistance, int $correctedTokenCount)
+    {
+        $this->original = $original;
+        $this->corrected = $corrected;
+        $this->maxDistance = $maxDistance;
+        $this->correctedTokenCount = $correctedTokenCount;
     }
 
     public function getOriginal(): string

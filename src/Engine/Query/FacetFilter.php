@@ -12,13 +12,20 @@ namespace foun10\EasySearch\Engine\Query;
  */
 class FacetFilter
 {
+    protected string $attributeId;
+
+    /**
+     * @var string[]
+     */
+    protected array $valueIds;
+
     /**
      * @param string[] $valueIds
      */
-    public function __construct(
-        protected readonly string $attributeId,
-        protected readonly array $valueIds
-    ) {
+    public function __construct(string $attributeId, array $valueIds)
+    {
+        $this->attributeId = $attributeId;
+        $this->valueIds = $valueIds;
     }
 
     public function getAttributeId(): string

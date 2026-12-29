@@ -47,16 +47,33 @@ class MeiliSearchEngine implements SearchEngineInterface
      */
     protected array $availability = [];
 
+    protected MeiliClient $client;
+    protected MeiliConfiguration $configuration;
+    protected FilterBuilder $filterBuilder;
+    protected MeiliFacetBuilder $facetBuilder;
+    protected ModuleSettings $moduleSettings;
+    protected Normalizer $normalizer;
+    protected DictionaryTerms $dictionaryTerms;
+    protected CategorySuggester $categorySuggester;
+
     public function __construct(
-        protected MeiliClient $client,
-        protected MeiliConfiguration $configuration,
-        protected FilterBuilder $filterBuilder,
-        protected MeiliFacetBuilder $facetBuilder,
-        protected ModuleSettings $moduleSettings,
-        protected Normalizer $normalizer,
-        protected DictionaryTerms $dictionaryTerms,
-        protected CategorySuggester $categorySuggester
+        MeiliClient $client,
+        MeiliConfiguration $configuration,
+        FilterBuilder $filterBuilder,
+        MeiliFacetBuilder $facetBuilder,
+        ModuleSettings $moduleSettings,
+        Normalizer $normalizer,
+        DictionaryTerms $dictionaryTerms,
+        CategorySuggester $categorySuggester
     ) {
+        $this->client = $client;
+        $this->configuration = $configuration;
+        $this->filterBuilder = $filterBuilder;
+        $this->facetBuilder = $facetBuilder;
+        $this->moduleSettings = $moduleSettings;
+        $this->normalizer = $normalizer;
+        $this->dictionaryTerms = $dictionaryTerms;
+        $this->categorySuggester = $categorySuggester;
     }
 
     public function search(SearchQuery $query): SearchResult

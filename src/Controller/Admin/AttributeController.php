@@ -123,8 +123,9 @@ class AttributeController extends AdminController
 
     /**
      * @return array<string, string>
+     * @param mixed $value
      */
-    protected function toMap(mixed $value): array
+    protected function toMap($value): array
     {
         if (!is_array($value)) {
             return [];
@@ -338,8 +339,9 @@ class AttributeController extends AdminController
      * drop script.
      *
      * @return string[]
+     * @param mixed $value
      */
-    protected function toIdList(mixed $value): array
+    protected function toIdList($value): array
     {
         if (!is_string($value) || trim($value) === '') {
             return [];

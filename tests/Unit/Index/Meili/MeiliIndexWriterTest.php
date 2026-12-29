@@ -282,7 +282,7 @@ class MeiliIndexWriterTest extends TestCase
     public function testDocumentsAreAddedOrReplacedWithTheirPrimaryKey(): void
     {
         $this->writer->begin();
-        $this->writer->write([$this->document(id: 'doc-1'), $this->document(id: 'doc-2')]);
+        $this->writer->write([$this->document('doc-1'), $this->document('doc-2')]);
 
         $call = $this->client->firstCallTo('POST', '/indexes/' . self::SHADOW . '/documents');
 
@@ -302,9 +302,9 @@ class MeiliIndexWriterTest extends TestCase
     {
         $this->writer->begin();
         $this->writer->write([
-            $this->document(id: 'doc-1', shopId: 1, langId: 0),
-            $this->document(id: 'doc-2', shopId: 2, langId: 1),
-            $this->document(id: 'doc-3', shopId: 1, langId: 0),
+            $this->document('doc-1', 1, 0),
+            $this->document('doc-2', 2, 1),
+            $this->document('doc-3', 1, 0),
         ]);
 
         $first = $this->client->firstCallTo('POST', '/indexes/' . self::SHADOW . '/documents');
@@ -333,8 +333,8 @@ class MeiliIndexWriterTest extends TestCase
     public function testAnIndexIsPreparedOncePerRun(): void
     {
         $this->writer->begin();
-        $this->writer->write([$this->document(id: 'doc-1')]);
-        $this->writer->write([$this->document(id: 'doc-2')]);
+        $this->writer->write([$this->document('doc-1')]);
+        $this->writer->write([$this->document('doc-2')]);
 
         $this->assertCount(1, $this->client->callsTo('POST', '/indexes'));
         $this->assertCount(1, $this->client->callsTo('PATCH', '/indexes/' . self::SHADOW . '/settings'));
@@ -509,8 +509,8 @@ class MeiliIndexWriterTest extends TestCase
     public function testCommitWaitsOnceForTheLastTask(): void
     {
         $this->writer->begin($this->scope());
-        $this->writer->write([$this->document(id: 'doc-1')]);
-        $this->writer->write([$this->document(id: 'doc-2')]);
+        $this->writer->write([$this->document('doc-1')]);
+        $this->writer->write([$this->document('doc-2')]);
 
         $lastTask = $this->client->nextTaskUid - 1;
         $this->writer->commit();
@@ -526,8 +526,8 @@ class MeiliIndexWriterTest extends TestCase
     {
         $this->writer->begin();
         $this->writer->write([
-            $this->document(id: 'doc-1', shopId: 1, langId: 0),
-            $this->document(id: 'doc-2', shopId: 2, langId: 0),
+            $this->document('doc-1', 1, 0),
+            $this->document('doc-2', 2, 0),
         ]);
         $this->writer->commit();
 
@@ -643,8 +643,8 @@ class MeiliIndexWriterTest extends TestCase
     {
         $this->writer->begin();
         $this->writer->write([
-            $this->document(id: 'doc-1', shopId: 1, langId: 12),
-            $this->document(id: 'doc-2', shopId: 11, langId: 2),
+            $this->document('doc-1', 1, 12),
+            $this->document('doc-2', 11, 2),
         ]);
         $this->writer->commit();
 
@@ -673,8 +673,8 @@ class MeiliIndexWriterTest extends TestCase
     {
         $this->writer->begin();
         $this->writer->write([
-            $this->document(id: 'doc-1', shopId: 1, langId: 0),
-            $this->document(id: 'doc-2', shopId: 1, langId: 1),
+            $this->document('doc-1', 1, 0),
+            $this->document('doc-2', 1, 1),
         ]);
         $this->writer->commit();
 

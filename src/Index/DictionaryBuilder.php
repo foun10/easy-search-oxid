@@ -49,11 +49,15 @@ class DictionaryBuilder
      */
     protected const MAX_TERM_LENGTH = 64;
 
-    public function __construct(
-        protected Normalizer $normalizer,
-        protected ColognePhonetic $colognePhonetic,
-        protected IndexTables $tables
-    ) {
+    protected Normalizer $normalizer;
+    protected ColognePhonetic $colognePhonetic;
+    protected IndexTables $tables;
+
+    public function __construct(Normalizer $normalizer, ColognePhonetic $colognePhonetic, IndexTables $tables)
+    {
+        $this->normalizer = $normalizer;
+        $this->colognePhonetic = $colognePhonetic;
+        $this->tables = $tables;
     }
 
     /**

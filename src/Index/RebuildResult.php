@@ -15,13 +15,19 @@ namespace foun10\EasySearch\Index;
  */
 class RebuildResult
 {
-    protected function __construct(
-        protected readonly string $subject,
-        protected readonly bool $published,
-        protected readonly int $written,
-        protected readonly int $previous,
-        protected readonly int $available
-    ) {
+    protected string $subject;
+    protected bool $published;
+    protected int $written;
+    protected int $previous;
+    protected int $available;
+
+    protected function __construct(string $subject, bool $published, int $written, int $previous, int $available)
+    {
+        $this->subject = $subject;
+        $this->published = $published;
+        $this->written = $written;
+        $this->previous = $previous;
+        $this->available = $available;
     }
 
     public static function published(string $subject, int $written, int $previous): self

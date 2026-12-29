@@ -54,7 +54,10 @@ class SuggestControllerTest extends TestCase
         ];
     }
 
-    private function withTerm(mixed $term): void
+    /**
+     * @param mixed $term
+     */
+    private function withTerm($term): void
     {
         $this->controller->request->raw = [SuggestController::PARAM_TERM => $term];
     }

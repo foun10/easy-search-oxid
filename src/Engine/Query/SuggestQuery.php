@@ -10,15 +10,30 @@ namespace foun10\EasySearch\Engine\Query;
  */
 class SuggestQuery
 {
+    protected string $term;
+    protected int $shopId;
+    protected int $langId;
+    protected int $termLimit;
+    protected int $productLimit;
+    protected int $categoryLimit;
+    protected int $brandLimit;
+
     public function __construct(
-        protected readonly string $term,
-        protected readonly int $shopId,
-        protected readonly int $langId,
-        protected readonly int $termLimit = 6,
-        protected readonly int $productLimit = 6,
-        protected readonly int $categoryLimit = 3,
-        protected readonly int $brandLimit = 3
+        string $term,
+        int $shopId,
+        int $langId,
+        int $termLimit = 6,
+        int $productLimit = 6,
+        int $categoryLimit = 3,
+        int $brandLimit = 3
     ) {
+        $this->term = $term;
+        $this->shopId = $shopId;
+        $this->langId = $langId;
+        $this->termLimit = $termLimit;
+        $this->productLimit = $productLimit;
+        $this->categoryLimit = $categoryLimit;
+        $this->brandLimit = $brandLimit;
     }
 
     public function getTerm(): string

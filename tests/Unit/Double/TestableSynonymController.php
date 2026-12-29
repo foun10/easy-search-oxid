@@ -65,12 +65,18 @@ class TestableSynonymController extends SynonymController
         return $key;
     }
 
-    protected function setSessionVariable(string $name, mixed $value): void
+    /**
+     * @param mixed $value
+     */
+    protected function setSessionVariable(string $name, $value): void
     {
         $this->session[$name] = $value;
     }
 
-    protected function getSessionVariable(string $name): mixed
+    /**
+     * @return mixed
+     */
+    protected function getSessionVariable(string $name)
     {
         return $this->session[$name] ?? null;
     }
@@ -83,8 +89,10 @@ class TestableSynonymController extends SynonymController
 
     protected function getService(string $id): object
     {
-        return $this->services[$id]
-            ?? throw new RuntimeException('no service registered for ' . $id);
+        if (!isset($this->services[$id])) {
+            throw new RuntimeException('no service registered for ' . $id);
+        }
+        return $this->services[$id];
     }
 
     /**

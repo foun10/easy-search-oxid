@@ -17,8 +17,11 @@ class TestableVisibilityResolver extends VisibilityResolver
 {
     public int $stockEnabledReads = 0;
 
-    public function __construct(protected bool $stockEnabledForTest = true)
+    protected bool $stockEnabledForTest;
+
+    public function __construct(bool $stockEnabledForTest = true)
     {
+        $this->stockEnabledForTest = $stockEnabledForTest;
     }
 
     protected function isStockEnabled(): bool

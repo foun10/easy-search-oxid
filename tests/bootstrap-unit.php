@@ -11,23 +11,9 @@ declare(strict_types=1);
  * the suite fast enough to run on every keystroke.
  *
  * Each stub is a fallback, not an override: the guards autoload, so wherever
- * the real class or interface can be resolved it wins and the stub is never
- * loaded. That direction matters. symfony/string arrives here as a transitive
- * dependency of symfony/console, which the command tests need - with a
- * non-autoloading guard the stub would be defined first, the real class would
- * never load, and the suite would stay green while testing the stand-in.
+ * the real class can be resolved it wins and the stub is never loaded.
  */
 require __DIR__ . '/../vendor/autoload.php';
-
-if (!class_exists(\Symfony\Component\String\UnicodeString::class)) {
-    require __DIR__ . '/Stub/UnicodeString.php';
-}
-
-if (!interface_exists(
-    \OxidEsales\EshopCommunity\Internal\Framework\Module\Facade\ModuleSettingServiceInterface::class
-)) {
-    require __DIR__ . '/Stub/ModuleSettingServiceInterface.php';
-}
 
 if (!class_exists(\OxidEsales\Eshop\Application\Controller\Admin\AdminController::class)) {
     require __DIR__ . '/Stub/AdminController.php';

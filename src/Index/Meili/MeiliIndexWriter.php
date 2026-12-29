@@ -85,13 +85,24 @@ class MeiliIndexWriter implements IndexWriterInterface
      */
     protected int $lastTaskUid = 0;
 
+    protected MeiliClient $client;
+    protected MeiliConfiguration $configuration;
+    protected IndexSchema $schema;
+    protected AttributeConfiguration $attributeConfiguration;
+    protected SynonymConfiguration $synonymConfiguration;
+
     public function __construct(
-        protected MeiliClient $client,
-        protected MeiliConfiguration $configuration,
-        protected IndexSchema $schema,
-        protected AttributeConfiguration $attributeConfiguration,
-        protected SynonymConfiguration $synonymConfiguration
+        MeiliClient $client,
+        MeiliConfiguration $configuration,
+        IndexSchema $schema,
+        AttributeConfiguration $attributeConfiguration,
+        SynonymConfiguration $synonymConfiguration
     ) {
+        $this->client = $client;
+        $this->configuration = $configuration;
+        $this->schema = $schema;
+        $this->attributeConfiguration = $attributeConfiguration;
+        $this->synonymConfiguration = $synonymConfiguration;
     }
 
     public function begin(array $scopes = []): void
@@ -482,8 +493,11 @@ class MeiliIndexWriter implements IndexWriterInterface
      * Settings compare as values, not as literal JSON: Meilisearch hands most of
      * them back as a set in whatever order it likes. Only the ranked lists -
      * searchable attributes and ranking rules - mean something by their order.
+     *
+     * @param mixed $value
+     * @return mixed
      */
-    protected function normalizeSetting(mixed $value, bool $isOrdered): mixed
+    protected function normalizeSetting($value, bool $isOrdered)
     {
         if (!is_array($value)) {
             return $value;
@@ -495,7 +509,7 @@ class MeiliIndexWriter implements IndexWriterInterface
             $normalized[$key] = $this->normalizeSetting($entry, false);
         }
 
-        if (array_is_list($normalized)) {
+        if ($normalized === array_values($normalized)) {
             if (!$isOrdered) {
                 sort($normalized);
             }
@@ -604,7 +618,7 @@ class MeiliIndexWriter implements IndexWriterInterface
         foreach ((array) ($response['results'] ?? []) as $index) {
             $uid = (string) ($index['uid'] ?? '');
 
-            if ($uid !== '' && str_starts_with($uid, $prefix)) {
+            if ($uid !== '' && strpos($uid, $prefix) === 0) {
                 $uids[] = $uid;
             }
         }
@@ -701,9 +715,7 @@ class MeiliIndexWriter implements IndexWriterInterface
      * the injected MeiliClient, which is what makes the rebuild logic - what
      * is written where, in which order, and what is refused - checkable
      * without either a shop or a search server.
-     */
-
-    /**
+     *
      * @return array<int, array<string, mixed>>
      */
     protected function fetchRows(string $sql): array

@@ -12,14 +12,23 @@ namespace foun10\EasySearch\Engine\MySql;
  */
 class SearchConditions
 {
+    public string $where;
+
+    /**
+     * @var array<string, mixed>
+     */
+    public array $parameters;
+
+    public ?string $relevanceExpression;
+
     /**
      * @param array<string, mixed> $parameters
      */
-    public function __construct(
-        public readonly string $where,
-        public readonly array $parameters,
-        public readonly ?string $relevanceExpression
-    ) {
+    public function __construct(string $where, array $parameters, ?string $relevanceExpression)
+    {
+        $this->where = $where;
+        $this->parameters = $parameters;
+        $this->relevanceExpression = $relevanceExpression;
     }
 
     /**

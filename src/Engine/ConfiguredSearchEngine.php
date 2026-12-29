@@ -24,9 +24,11 @@ class ConfiguredSearchEngine implements SearchEngineInterface
 {
     protected ?SearchEngineInterface $engine = null;
 
-    public function __construct(
-        protected EngineLocator $engineLocator
-    ) {
+    protected EngineLocator $engineLocator;
+
+    public function __construct(EngineLocator $engineLocator)
+    {
+        $this->engineLocator = $engineLocator;
     }
 
     public function search(SearchQuery $query): SearchResult

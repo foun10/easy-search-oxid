@@ -153,6 +153,7 @@ class SuggestController extends FrontendController
             $article = $articleList[$productId];
             $price = $article->getPrice();
 
+            $strikePrice = $this->getStrikePrice($article, $price);
             $manufacturer = $article->getManufacturer();
 
             $products[] = [
@@ -161,11 +162,11 @@ class SuggestController extends FrontendController
                 'brand' => $manufacturer ? (string) $manufacturer->getFieldData('oxtitle') : '',
                 'url' => (string) $article->getLink(),
                 'image' => (string) $article->getIconUrl(),
-                'price' => $this->formatPrice($price?->getPrice()),
+                'price' => $this->formatPrice($price ? $price->getPrice() : null),
                 // Empty unless the article is reduced. The dropdown then draws
                 // the same pair as the product box: the old price struck
                 // through, the current one in the sale colour.
-                'oldPrice' => $this->formatPrice($this->getStrikePrice($article, $price)?->getPrice()),
+                'oldPrice' => $this->formatPrice($strikePrice ? $strikePrice->getPrice() : null),
             ];
         }
 
@@ -312,9 +313,7 @@ class SuggestController extends FrontendController
      * that would mean testing the fake, so those two - and getStrikePrice()
      * with them - belong to the integration suite. Everything above them does
      * not, which is why formatPrice() takes a float rather than a Price.
-     */
-
-    /**
+     *
      * @return \OxidEsales\Eshop\Core\Request
      */
     protected function getRequest()

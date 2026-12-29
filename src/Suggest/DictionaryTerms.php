@@ -22,9 +22,11 @@ use OxidEsales\Eshop\Core\DatabaseProvider;
  */
 class DictionaryTerms
 {
-    public function __construct(
-        protected SpellCorrector $spellCorrector
-    ) {
+    protected SpellCorrector $spellCorrector;
+
+    public function __construct(SpellCorrector $spellCorrector)
+    {
+        $this->spellCorrector = $spellCorrector;
     }
 
     /**

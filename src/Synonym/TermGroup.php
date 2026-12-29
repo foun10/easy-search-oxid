@@ -19,13 +19,23 @@ namespace foun10\EasySearch\Synonym;
 class TermGroup
 {
     /**
+     * @var string[]
+     */
+    protected array $words;
+
+    /**
+     * @var array<int, string[]>
+     */
+    protected array $alternatives;
+
+    /**
      * @param string[]              $words        The query words this group consumed
      * @param array<int, string[]>  $alternatives Word lists, the source phrase first
      */
-    public function __construct(
-        protected readonly array $words,
-        protected readonly array $alternatives
-    ) {
+    public function __construct(array $words, array $alternatives)
+    {
+        $this->words = $words;
+        $this->alternatives = $alternatives;
     }
 
     /**

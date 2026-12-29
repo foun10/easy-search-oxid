@@ -33,14 +33,27 @@ use OxidEsales\Eshop\Core\TableViewNameGenerator;
  */
 class MySqlSearchEngine implements SearchEngineInterface
 {
+    protected ConditionBuilder $conditionBuilder;
+    protected FacetBuilder $facetBuilder;
+    protected SpellCorrector $spellCorrector;
+    protected Normalizer $normalizer;
+    protected ModuleSettings $moduleSettings;
+    protected IndexTables $tables;
+
     public function __construct(
-        protected ConditionBuilder $conditionBuilder,
-        protected FacetBuilder $facetBuilder,
-        protected SpellCorrector $spellCorrector,
-        protected Normalizer $normalizer,
-        protected ModuleSettings $moduleSettings,
-        protected IndexTables $tables
+        ConditionBuilder $conditionBuilder,
+        FacetBuilder $facetBuilder,
+        SpellCorrector $spellCorrector,
+        Normalizer $normalizer,
+        ModuleSettings $moduleSettings,
+        IndexTables $tables
     ) {
+        $this->conditionBuilder = $conditionBuilder;
+        $this->facetBuilder = $facetBuilder;
+        $this->spellCorrector = $spellCorrector;
+        $this->normalizer = $normalizer;
+        $this->moduleSettings = $moduleSettings;
+        $this->tables = $tables;
     }
 
     public function search(SearchQuery $query): SearchResult

@@ -62,14 +62,17 @@ class TestableAttributeController extends AttributeController
 
     protected function getService(string $id): object
     {
-        return $this->services[$id]
-            ?? throw new RuntimeException('no service registered for ' . $id);
+        if (!isset($this->services[$id])) {
+            throw new RuntimeException('no service registered for ' . $id);
+        }
+        return $this->services[$id];
     }
 
     /**
      * @return string[]
+     * @param mixed $value
      */
-    public function toIdListPublic(mixed $value): array
+    public function toIdListPublic($value): array
     {
         return $this->toIdList($value);
     }

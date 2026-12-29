@@ -21,12 +21,21 @@ use InvalidArgumentException;
  */
 class EngineLocator
 {
+    protected ModuleSettings $moduleSettings;
+    protected MySqlSearchEngine $mySqlSearchEngine;
+    protected MeiliSearchEngine $meiliSearchEngine;
+    protected NullSearchEngine $nullSearchEngine;
+
     public function __construct(
-        protected ModuleSettings $moduleSettings,
-        protected MySqlSearchEngine $mySqlSearchEngine,
-        protected MeiliSearchEngine $meiliSearchEngine,
-        protected NullSearchEngine $nullSearchEngine
+        ModuleSettings $moduleSettings,
+        MySqlSearchEngine $mySqlSearchEngine,
+        MeiliSearchEngine $meiliSearchEngine,
+        NullSearchEngine $nullSearchEngine
     ) {
+        $this->moduleSettings = $moduleSettings;
+        $this->mySqlSearchEngine = $mySqlSearchEngine;
+        $this->meiliSearchEngine = $meiliSearchEngine;
+        $this->nullSearchEngine = $nullSearchEngine;
     }
 
     /**

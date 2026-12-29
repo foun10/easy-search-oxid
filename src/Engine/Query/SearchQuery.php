@@ -28,23 +28,53 @@ class SearchQuery
         self::SORT_BESTSELLER,
     ];
 
+    protected string $term;
+    protected int $shopId;
+    protected int $langId;
+
+    /**
+     * @var FacetFilter[]
+     */
+    protected array $filters;
+
+    protected string $sort;
+    protected int $offset;
+    protected int $limit;
+    protected ?string $categoryId;
+    protected ?string $manufacturerId;
+    protected ?float $priceFrom;
+    protected ?float $priceTo;
+    protected bool $allowCorrection;
+
     /**
      * @param FacetFilter[] $filters
      */
     public function __construct(
-        protected readonly string $term,
-        protected readonly int $shopId,
-        protected readonly int $langId,
-        protected readonly array $filters = [],
-        protected readonly string $sort = self::SORT_RELEVANCE,
-        protected readonly int $offset = 0,
-        protected readonly int $limit = 24,
-        protected readonly ?string $categoryId = null,
-        protected readonly ?string $manufacturerId = null,
-        protected readonly ?float $priceFrom = null,
-        protected readonly ?float $priceTo = null,
-        protected readonly bool $allowCorrection = true
+        string $term,
+        int $shopId,
+        int $langId,
+        array $filters = [],
+        string $sort = self::SORT_RELEVANCE,
+        int $offset = 0,
+        int $limit = 24,
+        ?string $categoryId = null,
+        ?string $manufacturerId = null,
+        ?float $priceFrom = null,
+        ?float $priceTo = null,
+        bool $allowCorrection = true
     ) {
+        $this->term = $term;
+        $this->shopId = $shopId;
+        $this->langId = $langId;
+        $this->filters = $filters;
+        $this->sort = $sort;
+        $this->offset = $offset;
+        $this->limit = $limit;
+        $this->categoryId = $categoryId;
+        $this->manufacturerId = $manufacturerId;
+        $this->priceFrom = $priceFrom;
+        $this->priceTo = $priceTo;
+        $this->allowCorrection = $allowCorrection;
     }
 
     public function getTerm(): string
@@ -118,8 +148,9 @@ class SearchQuery
     /**
      * Builds the query for the second pass with a corrected term. Correction
      * is switched off on the copy so no correction loop can occur.
+     * @return static
      */
-    public function withCorrectedTerm(string $term): static
+    public function withCorrectedTerm(string $term)
     {
         return new static(
             $term,
@@ -145,8 +176,9 @@ class SearchQuery
      * it does not change until the customer applies. Zero is not passed to an
      * engine (Meilisearch refuses a page size of 0), so the caller asks for one
      * and ignores it.
+     * @return static
      */
-    public function withLimit(int $limit): static
+    public function withLimit(int $limit)
     {
         return new static(
             $this->term,
@@ -167,8 +199,9 @@ class SearchQuery
     /**
      * Copy without one facet filter. Needed to calculate a facet's hit counts
      * without its own selection applied.
+     * @return static
      */
-    public function withoutFilter(string $attributeId): static
+    public function withoutFilter(string $attributeId)
     {
         $filters = array_values(array_filter(
             $this->filters,

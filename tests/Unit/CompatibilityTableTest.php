@@ -198,7 +198,7 @@ Composer would refuse to install this module on a shop running them."
         $this->assertNotFalse($start, 'marker ' . self::TABLE_START . ' missing from README.md');
         $this->assertNotFalse($end, 'marker ' . self::TABLE_END . ' missing from README.md');
 
-        $block = substr($readme, $start, $end - $start);
+        $block = (string) substr($readme, $start, $end - $start);
 
         $matrix = [];
         foreach (explode("\n", $block) as $line) {

@@ -49,11 +49,15 @@ class ConditionBuilder
 
     protected ?int $minTokenSize = null;
 
-    public function __construct(
-        protected Normalizer $normalizer,
-        protected SynonymExpander $synonymExpander,
-        protected IndexTables $tables
-    ) {
+    protected Normalizer $normalizer;
+    protected SynonymExpander $synonymExpander;
+    protected IndexTables $tables;
+
+    public function __construct(Normalizer $normalizer, SynonymExpander $synonymExpander, IndexTables $tables)
+    {
+        $this->normalizer = $normalizer;
+        $this->synonymExpander = $synonymExpander;
+        $this->tables = $tables;
     }
 
     /**

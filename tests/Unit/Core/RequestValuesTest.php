@@ -30,12 +30,18 @@ class RequestValuesTest extends TestCase
         $this->values = new class () {
             use RequestValues;
 
-            public function string(mixed $value): string
+            /**
+             * @param mixed $value
+             */
+            public function string($value): string
             {
                 return $this->toString($value);
             }
 
-            public function int(mixed $value): int
+            /**
+             * @param mixed $value
+             */
+            public function int($value): int
             {
                 return $this->toInt($value);
             }
@@ -44,8 +50,9 @@ class RequestValuesTest extends TestCase
 
     /**
      * @dataProvider scalarProvider
+     * @param mixed $value
      */
-    public function testAScalarIsConvertedRatherThanRejected(mixed $value, string $string, int $int): void
+    public function testAScalarIsConvertedRatherThanRejected($value, string $string, int $int): void
     {
         $this->assertSame($string, $this->values->string($value));
         $this->assertSame($int, $this->values->int($value));
@@ -73,8 +80,9 @@ class RequestValuesTest extends TestCase
      * array, and no caller in this module has a use for one.
      *
      * @dataProvider nonScalarProvider
+     * @param mixed $value
      */
-    public function testAnythingThatIsNotAScalarBecomesNothing(mixed $value): void
+    public function testAnythingThatIsNotAScalarBecomesNothing($value): void
     {
         $this->assertSame('', $this->values->string($value));
         $this->assertSame(0, $this->values->int($value));

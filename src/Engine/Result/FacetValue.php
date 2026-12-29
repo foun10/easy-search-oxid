@@ -11,13 +11,24 @@ namespace foun10\EasySearch\Engine\Result;
  */
 class FacetValue
 {
+    protected string $valueId;
+    protected string $label;
+    protected int $count;
+    protected bool $selected;
+    protected ?string $hexCode;
+
     public function __construct(
-        protected readonly string $valueId,
-        protected readonly string $label,
-        protected readonly int $count,
-        protected readonly bool $selected = false,
-        protected readonly ?string $hexCode = null
+        string $valueId,
+        string $label,
+        int $count,
+        bool $selected = false,
+        ?string $hexCode = null
     ) {
+        $this->valueId = $valueId;
+        $this->label = $label;
+        $this->count = $count;
+        $this->selected = $selected;
+        $this->hexCode = $hexCode;
     }
 
     public function getValueId(): string

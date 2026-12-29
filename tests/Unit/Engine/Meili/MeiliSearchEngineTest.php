@@ -132,7 +132,7 @@ class MeiliSearchEngineTest extends TestCase
 
     public function testTheSearchGoesToTheIndexOfItsScope(): void
     {
-        $this->engine->search($this->query(shopId: 2, langId: 1));
+        $this->engine->search($this->query('jacke', 2, 1));
 
         $this->assertSame(
             ['POST /indexes/foun10easysearch_s2_l1/search'],
@@ -147,7 +147,7 @@ class MeiliSearchEngineTest extends TestCase
      */
     public function testTheSearchAsksForCollapsedIdsAndNothingElse(): void
     {
-        $this->engine->search($this->query(term: 'jacke', limit: 24));
+        $this->engine->search($this->query('jacke', 1, 0, 'relevance', 0, 24));
 
         $this->assertSame(
             [
@@ -190,7 +190,7 @@ class MeiliSearchEngineTest extends TestCase
      */
     public function testTheOffsetBecomesAPageNumber(int $offset, int $limit, int $expectedPage): void
     {
-        $this->engine->search($this->query(offset: $offset, limit: $limit));
+        $this->engine->search($this->query('jacke', 1, 0, 'relevance', $offset, $limit));
 
         $this->assertSame($expectedPage, $this->sentParameters()['page']);
     }
@@ -220,7 +220,7 @@ class MeiliSearchEngineTest extends TestCase
      */
     public function testAnEmptyPageSizeStillAsksForOneHit(): void
     {
-        $this->engine->search($this->query(offset: 0, limit: 0));
+        $this->engine->search($this->query('jacke', 1, 0, 'relevance', 0, 0));
 
         $this->assertSame(1, $this->sentParameters()['hitsPerPage']);
         $this->assertSame(1, $this->sentParameters()['page']);
@@ -231,7 +231,7 @@ class MeiliSearchEngineTest extends TestCase
      */
     public function testTheSortIsTranslatedForTheEngine(string $sort, array $expected): void
     {
-        $this->engine->search($this->query(sort: $sort));
+        $this->engine->search($this->query('jacke', 1, 0, $sort));
 
         $this->assertSame($expected, $this->sentParameters()['sort'] ?? []);
     }
@@ -257,14 +257,14 @@ class MeiliSearchEngineTest extends TestCase
      */
     public function testRelevanceSendsNoSortAtAll(): void
     {
-        $this->engine->search($this->query(sort: SearchQuery::SORT_RELEVANCE));
+        $this->engine->search($this->query('jacke', 1, 0, SearchQuery::SORT_RELEVANCE));
 
         $this->assertArrayNotHasKey('sort', $this->sentParameters());
     }
 
     public function testAnUnknownSortIsTreatedAsRelevance(): void
     {
-        $this->engine->search($this->query(sort: 'by_vibes'));
+        $this->engine->search($this->query('jacke', 1, 0, 'by_vibes'));
 
         $this->assertArrayNotHasKey('sort', $this->sentParameters());
     }
@@ -354,7 +354,7 @@ class MeiliSearchEngineTest extends TestCase
     {
         $this->serverReturns([['groupId' => 'p-1']], 1);
 
-        $this->assertNull($this->engine->search($this->query(term: 'jakce'))->getCorrection());
+        $this->assertNull($this->engine->search($this->query('jakce'))->getCorrection());
     }
 
     // ---------------------------------------------------------------
@@ -452,7 +452,7 @@ class MeiliSearchEngineTest extends TestCase
 
     public function testSuggestAsksForOnePageOfCollapsedProducts(): void
     {
-        $this->engine->suggest(new SuggestQuery('jacke', 1, 0, productLimit: 4));
+        $this->engine->suggest(new SuggestQuery('jacke', 1, 0, 6, 4));
 
         $this->assertSame(
             [
@@ -469,7 +469,7 @@ class MeiliSearchEngineTest extends TestCase
 
     public function testSuggestStillAsksForOneProductWhenNoneWereAskedFor(): void
     {
-        $this->engine->suggest(new SuggestQuery('jacke', 1, 0, productLimit: 0));
+        $this->engine->suggest(new SuggestQuery('jacke', 1, 0, 6, 0));
 
         $this->assertSame(1, $this->sentParameters()['hitsPerPage'], 'zero hits per page is an error');
     }

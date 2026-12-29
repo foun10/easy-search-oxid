@@ -17,21 +17,51 @@ namespace foun10\EasySearch\Engine\Result;
 class SuggestResult
 {
     /**
+     * @var string[]
+     */
+    protected array $terms;
+
+    /**
+     * @var string[]
+     */
+    protected array $productIds;
+
+    /**
+     * @var string[]
+     */
+    protected array $categoryIds;
+
+    /**
+     * @var string[]
+     */
+    protected array $brandIds;
+
+    protected int $totalCount;
+
+    /**
      * @param string[] $terms      Completed or corrected search terms
      * @param string[] $productIds Parent article IDs
      * @param string[] $categoryIds
      * @param string[] $brandIds
      */
     public function __construct(
-        protected readonly array $terms = [],
-        protected readonly array $productIds = [],
-        protected readonly array $categoryIds = [],
-        protected readonly array $brandIds = [],
-        protected readonly int $totalCount = 0
+        array $terms = [],
+        array $productIds = [],
+        array $categoryIds = [],
+        array $brandIds = [],
+        int $totalCount = 0
     ) {
+        $this->terms = $terms;
+        $this->productIds = $productIds;
+        $this->categoryIds = $categoryIds;
+        $this->brandIds = $brandIds;
+        $this->totalCount = $totalCount;
     }
 
-    public static function empty(): static
+    /**
+     * @return static
+     */
+    public static function empty()
     {
         return new static();
     }

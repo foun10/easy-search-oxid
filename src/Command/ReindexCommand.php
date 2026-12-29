@@ -47,13 +47,24 @@ class ReindexCommand extends Command
      */
     protected ?IndexWriterInterface $indexWriter = null;
 
+    protected ShopLanguages $shopLanguages;
+    protected DocumentProvider $documentProvider;
+    protected IndexWriterLocator $indexWriterLocator;
+    protected DictionaryBuilder $dictionaryBuilder;
+    protected ModuleSettings $moduleSettings;
+
     public function __construct(
-        protected ShopLanguages $shopLanguages,
-        protected DocumentProvider $documentProvider,
-        protected IndexWriterLocator $indexWriterLocator,
-        protected DictionaryBuilder $dictionaryBuilder,
-        protected ModuleSettings $moduleSettings
+        ShopLanguages $shopLanguages,
+        DocumentProvider $documentProvider,
+        IndexWriterLocator $indexWriterLocator,
+        DictionaryBuilder $dictionaryBuilder,
+        ModuleSettings $moduleSettings
     ) {
+        $this->shopLanguages = $shopLanguages;
+        $this->documentProvider = $documentProvider;
+        $this->indexWriterLocator = $indexWriterLocator;
+        $this->dictionaryBuilder = $dictionaryBuilder;
+        $this->moduleSettings = $moduleSettings;
         parent::__construct(null);
     }
 
@@ -131,27 +142,27 @@ class ReindexCommand extends Command
             $style->error($exception->getMessage() . ' - known engines: '
                 . implode(', ', $this->indexWriterLocator->getNames()));
 
-            return Command::FAILURE;
+            return ExitCode::FAILURE;
         }
 
         if ($scopes === []) {
             $style->error('No shop/language combination to index');
 
-            return Command::FAILURE;
+            return ExitCode::FAILURE;
         }
 
         if ($input->getOption('dictionary-only')) {
             $this->buildDictionaries($scopes, $style);
 
-            return Command::SUCCESS;
+            return ExitCode::SUCCESS;
         }
 
         // The cron entry point. Runs against the live index and touches nothing
         // else, so it is safe to fire while customers are searching.
         if ($input->getOption('categories-only')) {
             return $this->buildCategories($scopes, $style, $input->getOption('force-categories'))
-                ? Command::SUCCESS
-                : Command::FAILURE;
+                ? ExitCode::SUCCESS
+                : ExitCode::FAILURE;
         }
 
         $isFullRebuild = $input->getOption('shop-id') === null
@@ -192,7 +203,7 @@ class ReindexCommand extends Command
             $this->indexWriter->rollback();
             $style->error('Reindex failed, the live index was left untouched: ' . $exception->getMessage());
 
-            return Command::FAILURE;
+            return ExitCode::FAILURE;
         }
 
         $elapsed = microtime(true) - $start;
@@ -200,7 +211,7 @@ class ReindexCommand extends Command
         $style->success(sprintf(
             '%s documents indexed in %s (%s docs/s)',
             number_format($total),
-            Helper::formatTime($elapsed, 2),
+            Helper::formatTime($elapsed),
             number_format($total / max($elapsed, 0.001))
         ));
 
@@ -215,7 +226,7 @@ class ReindexCommand extends Command
             $this->buildDictionaries($scopes, $style);
         }
 
-        return Command::SUCCESS;
+        return ExitCode::SUCCESS;
     }
 
     /**
@@ -361,7 +372,7 @@ class ReindexCommand extends Command
             number_format($grandTotal),
             (int) round($done / max($grandTotal, 1) * 100),
             number_format($rate),
-            Helper::formatTime($remaining, 2)
+            Helper::formatTime($remaining)
         ));
         $style->newLine();
     }
@@ -456,9 +467,7 @@ class ReindexCommand extends Command
      * The two shop touch points. Everything the run itself needs - which
      * scopes, which writer, how far it got - arrives through the constructor
      * or the options.
-     */
-
-    /**
+     *
      * @return int[]
      */
     protected function getAllShopIds(): array

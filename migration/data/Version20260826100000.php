@@ -31,7 +31,7 @@ use Doctrine\Migrations\AbstractMigration;
  *  - editorial configuration a merchant enters in the admin - which attributes
  *    filter, what they are called, which words mean the same thing. It lives in
  *    tables rather than in module settings because settings are exported to
- *    var/configuration and pushed back by oe:module:deploy-configurations on
+ *    var/configuration and pushed back by oe:module:apply-configuration on
  *    every release, which would silently overwrite whatever was arranged in the
  *    backend;
  *  - the search log, which is neither derived nor editorial: it records what
@@ -48,6 +48,15 @@ final class Version20260826100000 extends AbstractMigration
     public function getDescription(): string
     {
         return 'Tables for the foun10EasySearch module: dictionary, editorial configuration, search log';
+    }
+
+    /**
+     * MySQL commits on every CREATE TABLE, so there is no transaction left for
+     * Doctrine to close - PHP 8 turns that into an exception.
+     */
+    public function isTransactional(): bool
+    {
+        return false;
     }
 
     public function up(Schema $schema): void

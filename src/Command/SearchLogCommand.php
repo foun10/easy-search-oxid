@@ -28,9 +28,12 @@ class SearchLogCommand extends Command
     protected const DEFAULT_DAYS = 30;
     protected const DEFAULT_LIMIT = 25;
 
+    protected SearchLog $searchLog;
+
     public function __construct(
-        protected SearchLog $searchLog
+        SearchLog $searchLog
     ) {
+        $this->searchLog = $searchLog;
         parent::__construct(null);
     }
 
@@ -66,7 +69,7 @@ class SearchLogCommand extends Command
                 . ' - has the migration run?'
             );
 
-            return Command::FAILURE;
+            return ExitCode::FAILURE;
         }
 
         $style->title(sprintf('Searches in shop %d, language %d, last %d days', $shopId, $langId, $days));
@@ -74,7 +77,7 @@ class SearchLogCommand extends Command
         if ($summary['searches'] === 0) {
             $style->warning('Nothing logged yet for this scope.');
 
-            return Command::SUCCESS;
+            return ExitCode::SUCCESS;
         }
 
         $this->reportSummary($summary, $style);
@@ -85,7 +88,7 @@ class SearchLogCommand extends Command
 
         $this->reportZeroHits($shopId, $langId, $period, $limit, $style);
 
-        return Command::SUCCESS;
+        return ExitCode::SUCCESS;
     }
 
     /**

@@ -66,14 +66,27 @@ class DocumentProvider
      */
     protected ?bool $shopPriceOverrides = null;
 
+    protected Normalizer $normalizer;
+    protected DiscountResolver $discountResolver;
+    protected AttributeConfiguration $attributeConfiguration;
+    protected VisibilityResolver $visibilityResolver;
+    protected ColorGrouper $colorGrouper;
+    protected ModuleSettings $moduleSettings;
+
     public function __construct(
-        protected Normalizer $normalizer,
-        protected DiscountResolver $discountResolver,
-        protected AttributeConfiguration $attributeConfiguration,
-        protected VisibilityResolver $visibilityResolver,
-        protected ColorGrouper $colorGrouper,
-        protected ModuleSettings $moduleSettings
+        Normalizer $normalizer,
+        DiscountResolver $discountResolver,
+        AttributeConfiguration $attributeConfiguration,
+        VisibilityResolver $visibilityResolver,
+        ColorGrouper $colorGrouper,
+        ModuleSettings $moduleSettings
     ) {
+        $this->normalizer = $normalizer;
+        $this->discountResolver = $discountResolver;
+        $this->attributeConfiguration = $attributeConfiguration;
+        $this->visibilityResolver = $visibilityResolver;
+        $this->colorGrouper = $colorGrouper;
+        $this->moduleSettings = $moduleSettings;
     }
 
     /**
@@ -459,7 +472,7 @@ class DocumentProvider
     {
         $value = trim((string) $value);
 
-        if ($value === '' || str_starts_with($value, '0000-00-00')) {
+        if ($value === '' || strpos($value, '0000-00-00') === 0) {
             return null;
         }
 

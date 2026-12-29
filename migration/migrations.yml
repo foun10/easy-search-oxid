@@ -1,4 +1,4 @@
-table_storage:
-  table_name: oxmigrations_foun10easysearch
-migrations_paths:
-  'foun10\EasySearch\Migrations': data
+name: foun10 EasySearch
+migrations_namespace: foun10\EasySearch\Migrations
+table_name: oxmigrations_foun10easysearch
+migrations_directory: data

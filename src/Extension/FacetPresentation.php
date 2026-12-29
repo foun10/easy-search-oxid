@@ -267,11 +267,11 @@ trait FacetPresentation
         // Idempotent: several of these hooks feed each other - the pager passes
         // a URL that generatePageNavigationUrl() already completed - and
         // appending twice would send the same filter through as two parameters.
-        if (str_contains($url, RequestQueryFactory::PARAM_FILTER)) {
+        if (strpos($url, RequestQueryFactory::PARAM_FILTER) !== false) {
             return $url;
         }
 
-        return $url . (str_contains($url, '?') ? '&amp;' : '?') . $filters;
+        return $url . (strpos($url, '?') !== false ? '&amp;' : '?') . $filters;
     }
 
     /**

@@ -32,9 +32,11 @@ class MeiliConfiguration
      */
     public const SUFFIX_SHADOW = '_tmp';
 
-    public function __construct(
-        protected ModuleSettings $moduleSettings
-    ) {
+    protected ModuleSettings $moduleSettings;
+
+    public function __construct(ModuleSettings $moduleSettings)
+    {
+        $this->moduleSettings = $moduleSettings;
     }
 
     public function getHost(): string
@@ -86,7 +88,7 @@ class MeiliConfiguration
 
     public function isShadowIndexUid(string $uid): bool
     {
-        return str_ends_with($uid, self::SUFFIX_SHADOW);
+        return substr_compare($uid, self::SUFFIX_SHADOW, -strlen(self::SUFFIX_SHADOW)) === 0;
     }
 
     /**

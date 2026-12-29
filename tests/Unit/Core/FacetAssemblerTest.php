@@ -87,7 +87,7 @@ class FacetAssemblerTest extends TestCase
 
     public function testAFacetIsBuiltFromItsCountedValues(): void
     {
-        $facets = $this->assembler(titles: ['color' => 'Farbe'])->assemble(
+        $facets = $this->assembler(30, [], [], ['color' => 'Farbe'])->assemble(
             $this->query(),
             ['color'],
             ['color' => $this->counts(['v1', 'Rot', 4], ['v2', 'Blau', 2])],
@@ -108,10 +108,7 @@ class FacetAssemblerTest extends TestCase
      */
     public function testAMerchantsOwnTitleWinsOverTheAttributeTitle(): void
     {
-        $facets = $this->assembler(
-            customTitles: ['color' => 'Farbe'],
-            titles: ['color' => 'Farbcode_HEX']
-        )->assemble(
+        $facets = $this->assembler(30, ['color' => 'Farbe'], [], ['color' => 'Farbcode_HEX'])->assemble(
             $this->query(),
             ['color'],
             ['color' => $this->counts(['v1', 'Rot', 4], ['v2', 'Blau', 2])],
@@ -142,7 +139,7 @@ class FacetAssemblerTest extends TestCase
         $counts = ['a' => $this->counts(['v1', 'Schwarz_#272727', 4], ['v2', 'Rot_#ff0000', 2])];
 
         $plain = $this->assembler()->assemble($this->query(), ['a'], $counts, $this->labelResolver());
-        $color = $this->assembler(displayModes: ['a' => FacetDisplay::MODE_COLOR])
+        $color = $this->assembler(30, [], ['a' => FacetDisplay::MODE_COLOR])
             ->assemble($this->query(), ['a'], $counts, $this->labelResolver());
 
         $this->assertSame('Schwarz_#272727', $plain[0]->getValues()[0]->getLabel(), 'kept verbatim');
@@ -157,7 +154,7 @@ class FacetAssemblerTest extends TestCase
         $counts = ['a' => $this->counts(['v1', 'Rot_#ff0000', 4], ['v2', 'Blau_#0000ff', 2])];
 
         $plain = $this->assembler()->assemble($this->query(), ['a'], $counts, $this->labelResolver());
-        $color = $this->assembler(displayModes: ['a' => FacetDisplay::MODE_COLOR])
+        $color = $this->assembler(30, [], ['a' => FacetDisplay::MODE_COLOR])
             ->assemble($this->query(), ['a'], $counts, $this->labelResolver());
 
         $this->assertSame(Facet::TYPE_LIST, $plain[0]->getType());
@@ -166,7 +163,7 @@ class FacetAssemblerTest extends TestCase
 
     public function testTheValueLimitCutsTheList(): void
     {
-        $facets = $this->assembler(valueLimit: 2)->assemble(
+        $facets = $this->assembler(2)->assemble(
             $this->query(),
             ['a'],
             ['a' => $this->counts(['v1', 'A', 5], ['v2', 'B', 4], ['v3', 'C', 3])],

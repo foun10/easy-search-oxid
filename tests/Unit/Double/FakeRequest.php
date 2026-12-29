@@ -16,26 +16,42 @@ namespace foun10\EasySearch\Tests\Unit\Double;
 class FakeRequest
 {
     /**
+     * @var array<string, mixed>
+     */
+    public array $escaped;
+
+    /**
+     * @var array<string, mixed>
+     */
+    public array $raw;
+
+    /**
      * @param array<string, mixed> $escaped
      * @param array<string, mixed> $raw
      */
-    public function __construct(
-        public array $escaped = [],
-        public array $raw = []
-    ) {
+    public function __construct(array $escaped = [], array $raw = [])
+    {
+        $this->escaped = $escaped;
+        $this->raw = $raw;
     }
 
     /** @var string[] Every parameter that was asked for, in order */
     public array $asked = [];
 
-    public function getRequestEscapedParameter(string $name, $default = null): mixed
+    /**
+     * @return mixed
+     */
+    public function getRequestEscapedParameter(string $name, $default = null)
     {
         $this->asked[] = $name;
 
         return $this->escaped[$name] ?? $default;
     }
 
-    public function getRequestParameter(string $name, $default = null): mixed
+    /**
+     * @return mixed
+     */
+    public function getRequestParameter(string $name, $default = null)
     {
         $this->asked[] = $name;
 

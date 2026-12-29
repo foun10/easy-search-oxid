@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace foun10\EasySearch\Tests\Unit\Command;
 
+use foun10\EasySearch\Command\ExitCode;
 use foun10\EasySearch\Core\ModuleSettings;
 use foun10\EasySearch\Core\ShopLanguages;
 use foun10\EasySearch\Index\DictionaryBuilder;
@@ -207,7 +208,7 @@ class ReindexCommandTest extends TestCase
         $this->activeLanguages = [1 => [0, 1], 2 => [0]];
         $this->articleCounts = ['1_0' => 1, '1_1' => 1, '2_0' => 1];
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand());
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand());
         $this->assertSame(
             [
                 ['shopId' => 1, 'langId' => 0],
@@ -250,7 +251,7 @@ class ReindexCommandTest extends TestCase
     {
         $this->activeLanguages = [1 => []];
 
-        $this->assertSame(Command::FAILURE, $this->runCommand());
+        $this->assertSame(ExitCode::FAILURE, $this->runCommand());
         $this->assertStringContainsString('No shop/language combination to index', $this->displayText());
         $this->assertSame([], $this->writer->steps);
     }
@@ -338,7 +339,7 @@ class ReindexCommandTest extends TestCase
     {
         $this->articleCounts = ['1_0' => 1];
 
-        $this->assertSame(Command::FAILURE, $this->runCommand(['--engine' => 'elastic']));
+        $this->assertSame(ExitCode::FAILURE, $this->runCommand(['--engine' => 'elastic']));
         $this->assertStringContainsString('elastic', $this->displayText(), 'which engine was refused');
         $this->assertStringContainsString('known engines: mysql, meilisearch', $this->displayText());
         $this->assertSame([], $this->writer->steps, 'nothing was written');
@@ -352,7 +353,7 @@ class ReindexCommandTest extends TestCase
     {
         $this->articleCounts = ['1_0' => 5];
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(['--batch-size' => '2']));
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(['--batch-size' => '2']));
         $this->assertSame([2, 2, 1], $this->writer->batchSizes(), 'the last batch is the remainder');
         $this->assertSame(
             ['begin', 'write', 'write', 'write', 'commit', 'categories'],
@@ -393,7 +394,7 @@ class ReindexCommandTest extends TestCase
     {
         $this->articleCounts = ['1_0' => 0];
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(), $this->display());
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(), $this->display());
         $this->assertSame([], $this->writer->batches);
         $this->assertContains('commit', $this->writer->steps);
         $this->assertNotContains('rollback', $this->writer->steps);
@@ -404,7 +405,7 @@ class ReindexCommandTest extends TestCase
         $this->activeLanguages = [1 => [0, 1]];
         $this->articleCounts = ['1_0' => 0, '1_1' => 3];
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(), $this->display());
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(), $this->display());
         $this->assertSame(3, $this->writer->documentsWritten());
     }
 
@@ -562,7 +563,7 @@ class ReindexCommandTest extends TestCase
         $this->articleCounts = ['1_0' => 4];
         $this->writer->failOnBatch = 1;
 
-        $this->assertSame(Command::FAILURE, $this->runCommand(['--batch-size' => '2']));
+        $this->assertSame(ExitCode::FAILURE, $this->runCommand(['--batch-size' => '2']));
         $this->assertSame(['begin', 'write', 'rollback'], $this->writer->steps);
         $this->assertStringContainsString('the live index was left untouched', $this->displayText());
         $this->assertStringContainsString(
@@ -639,7 +640,7 @@ class ReindexCommandTest extends TestCase
     {
         $this->articleCounts = ['1_0' => 5];
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(['--dictionary-only' => true]));
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(['--dictionary-only' => true]));
         $this->assertSame([], $this->writer->steps, 'the index is not touched');
         $this->assertSame([['shopId' => 1, 'langId' => 0]], $this->dictionaryCalls);
     }
@@ -652,7 +653,7 @@ class ReindexCommandTest extends TestCase
     {
         $this->activeLanguages = [1 => [0, 1]];
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(['--categories-only' => true]));
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(['--categories-only' => true]));
         $this->assertSame(['categories', 'categories'], $this->writer->steps);
         $this->assertSame([], $this->dictionaryCalls);
     }
@@ -666,7 +667,7 @@ class ReindexCommandTest extends TestCase
     {
         $this->writer->categoryResults['1_0'] = RebuildResult::skipped('category assignments', 3, 500);
 
-        $this->assertSame(Command::FAILURE, $this->runCommand(['--categories-only' => true]));
+        $this->assertSame(ExitCode::FAILURE, $this->runCommand(['--categories-only' => true]));
         $this->assertStringContainsString('refused to publish', $this->displayText());
     }
 
@@ -675,7 +676,7 @@ class ReindexCommandTest extends TestCase
         $this->activeLanguages = [1 => [0, 1]];
         $this->writer->categoryResults['1_1'] = RebuildResult::skipped('category assignments', 3, 500);
 
-        $this->assertSame(Command::FAILURE, $this->runCommand(['--categories-only' => true]));
+        $this->assertSame(ExitCode::FAILURE, $this->runCommand(['--categories-only' => true]));
     }
 
     /**
@@ -708,7 +709,7 @@ class ReindexCommandTest extends TestCase
         $this->articleCounts = ['1_0' => 1];
         $this->writer->categoryResults['1_0'] = RebuildResult::skipped('category assignments', 3, 500);
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand());
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand());
         $this->assertStringContainsString('refused to publish', $this->displayText());
     }
 }

@@ -28,8 +28,11 @@ class TestableShopLanguages extends ShopLanguages
     /** @var int[] */
     public array $foreignCalls = [];
 
-    public function __construct(public int $currentShopId = 1)
+    public int $currentShopId;
+
+    public function __construct(int $currentShopId = 1)
     {
+        $this->currentShopId = $currentShopId;
     }
 
     protected function getCurrentShopId(): int

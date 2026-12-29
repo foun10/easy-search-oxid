@@ -92,7 +92,7 @@ class TestableIndexController extends IndexController
             throw new RuntimeException("Table '" . $table . "' doesn't exist");
         }
 
-        if (str_contains($sql, 'COUNT(*)')) {
+        if (strpos($sql, 'COUNT(*)') !== false) {
             return [['VALUE' => $this->counts[$table] ?? 0]];
         }
 
@@ -101,8 +101,10 @@ class TestableIndexController extends IndexController
 
     protected function getService(string $id): object
     {
-        return $this->services[$id]
-            ?? throw new RuntimeException('no service registered for ' . $id);
+        if (!isset($this->services[$id])) {
+            throw new RuntimeException('no service registered for ' . $id);
+        }
+        return $this->services[$id];
     }
 
     /**

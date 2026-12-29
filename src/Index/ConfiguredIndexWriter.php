@@ -16,9 +16,11 @@ class ConfiguredIndexWriter implements IndexWriterInterface
 {
     protected ?IndexWriterInterface $writer = null;
 
-    public function __construct(
-        protected IndexWriterLocator $indexWriterLocator
-    ) {
+    protected IndexWriterLocator $indexWriterLocator;
+
+    public function __construct(IndexWriterLocator $indexWriterLocator)
+    {
+        $this->indexWriterLocator = $indexWriterLocator;
     }
 
     public function begin(array $scopes = []): void

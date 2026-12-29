@@ -210,8 +210,8 @@ class ColorGrouper
 
         return [
             hexdec(substr($hex, 0, 2)) / 255,
-            hexdec(substr($hex, 2, 2)) / 255,
-            hexdec(substr($hex, 4, 2)) / 255,
+            hexdec((string) substr($hex, 2, 2)) / 255,
+            hexdec((string) substr($hex, 4, 2)) / 255,
         ];
     }
 

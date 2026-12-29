@@ -81,7 +81,7 @@ class FilterBuilderTest extends TestCase
     {
         $this->assertSame(
             ['visible = true', 'categoryIds = "c-1"'],
-            $this->builder->build($this->query(categoryId: 'c-1'))
+            $this->builder->build($this->query([], 'c-1'))
         );
     }
 
@@ -89,7 +89,7 @@ class FilterBuilderTest extends TestCase
     {
         $this->assertSame(
             ['visible = true', 'manufacturerId = "m-1"'],
-            $this->builder->build($this->query(manufacturerId: 'm-1'))
+            $this->builder->build($this->query([], null, 'm-1'))
         );
     }
 
@@ -97,7 +97,7 @@ class FilterBuilderTest extends TestCase
     {
         $this->assertSame(
             ['visible = true', 'price >= 19.99', 'price <= 250'],
-            $this->builder->build($this->query(priceFrom: 19.99, priceTo: 250.0))
+            $this->builder->build($this->query([], null, null, 19.99, 250.0))
         );
     }
 
@@ -105,11 +105,11 @@ class FilterBuilderTest extends TestCase
     {
         $this->assertSame(
             ['visible = true', 'price >= 19.99'],
-            $this->builder->build($this->query(priceFrom: 19.99))
+            $this->builder->build($this->query([], null, null, 19.99))
         );
         $this->assertSame(
             ['visible = true', 'price <= 250'],
-            $this->builder->build($this->query(priceTo: 250.0))
+            $this->builder->build($this->query([], null, null, null, 250.0))
         );
     }
 
@@ -121,7 +121,7 @@ class FilterBuilderTest extends TestCase
     {
         $this->assertSame(
             ['visible = true', 'price >= 0', 'price <= 0'],
-            $this->builder->build($this->query(priceFrom: 0.0, priceTo: 0.0))
+            $this->builder->build($this->query([], null, null, 0.0, 0.0))
         );
     }
 
@@ -216,10 +216,10 @@ class FilterBuilderTest extends TestCase
     {
         $query = $this->query(
             [new FacetFilter('at-color', ['v-red'])],
-            categoryId: 'c-1',
-            manufacturerId: 'm-1',
-            priceFrom: 10.0,
-            priceTo: 50.0
+            'c-1',
+            'm-1',
+            10.0,
+            50.0
         );
 
         $this->assertSame(
@@ -273,8 +273,8 @@ class FilterBuilderTest extends TestCase
     {
         $query = $this->query(
             [new FacetFilter('at-color', ['v"1'])],
-            categoryId: 'c"1',
-            manufacturerId: 'm"1'
+            'c"1',
+            'm"1'
         );
 
         $this->assertSame(
@@ -299,7 +299,7 @@ class FilterBuilderTest extends TestCase
     {
         $this->assertSame(
             ['visible = true', 'price >= ' . $expected],
-            $this->builder->build($this->query(priceFrom: $price))
+            $this->builder->build($this->query([], null, null, $price))
         );
     }
 
@@ -331,7 +331,7 @@ class FilterBuilderTest extends TestCase
      */
     public function testAPriceNeverCarriesAComma(): void
     {
-        $filters = $this->builder->build($this->query(priceFrom: 1234.56, priceTo: 9876.54));
+        $filters = $this->builder->build($this->query([], null, null, 1234.56, 9876.54));
 
         $this->assertSame(['visible = true', 'price >= 1234.56', 'price <= 9876.54'], $filters);
     }

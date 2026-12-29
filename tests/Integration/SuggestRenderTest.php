@@ -155,7 +155,7 @@ class SuggestRenderTest extends TestCase
         $ids = $this->productIds(1);
 
         $products = $this->controller->renderProductsPublic(
-            [...$ids, 'thisarticleiddoesnotexist000000']
+            array_merge($ids, ['thisarticleiddoesnotexist000000'])
         );
 
         $this->assertCount(1, $products);

@@ -5,27 +5,34 @@ declare(strict_types=1);
 namespace foun10\EasySearch\Tests\Unit\Double;
 
 use foun10\EasySearch\Core\ModuleSettings;
-use OxidEsales\EshopCommunity\Internal\Framework\Module\Facade\ModuleSettingServiceInterface;
 
 /**
- * ModuleSettings with the active shop under the test's control.
+ * ModuleSettings with the stored values under the test's control.
  *
- * Only the shop id is replaced, deliberately: the memoisation is keyed by it,
- * so overriding remember() itself would replace the very logic worth proving.
- * The setting service is an interface and arrives through the constructor, so
- * it needs no help.
+ * Only the read itself is replaced: types and defaults are the logic worth
+ * proving. A name missing here reads as null, exactly what the shop answers for
+ * a setting nobody has saved.
  */
 class TestableModuleSettings extends ModuleSettings
 {
-    public function __construct(
-        ModuleSettingServiceInterface $moduleSettingService,
-        public int $shopId = 1
-    ) {
-        parent::__construct($moduleSettingService);
+    /**
+     * @var array<string, mixed>
+     */
+    public array $stored = [];
+
+    /**
+     * @param array<string, mixed> $stored
+     */
+    public function __construct(array $stored = [])
+    {
+        $this->stored = $stored;
     }
 
-    protected function getShopId(): int
+    /**
+     * @return mixed
+     */
+    protected function getConfigParam(string $name)
     {
-        return $this->shopId;
+        return $this->stored[$name] ?? null;
     }
 }

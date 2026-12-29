@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace foun10\EasySearch\Tests\Unit\Command;
 
+use foun10\EasySearch\Command\ExitCode;
 use foun10\EasySearch\Core\ShopLanguages;
 use foun10\EasySearch\Engine\Result\Facet;
 use foun10\EasySearch\Tests\Unit\Double\SpySearchEngine;
@@ -153,7 +154,7 @@ class DoctorCommandTest extends TestCase
         $text = $this->displayText();
         $position = strpos($text, 'Findings');
 
-        return $position === false ? '' : substr($text, $position);
+        return $position === false ? '' : (string) substr($text, $position);
     }
 
     /**
@@ -255,7 +256,7 @@ class DoctorCommandTest extends TestCase
 
         $asked = array_values(array_filter(
             $this->command->queries,
-            static fn (string $sql): bool => str_starts_with($sql, 'SHOW VARIABLES')
+            static fn (string $sql): bool => strpos($sql, 'SHOW VARIABLES') === 0
         ));
 
         $this->assertSame(
@@ -307,7 +308,7 @@ class DoctorCommandTest extends TestCase
         $weighed = [];
 
         foreach ($this->command->queries as $index => $sql) {
-            if (str_contains($sql, 'information_schema.tables')) {
+            if (strpos($sql, 'information_schema.tables') !== false) {
                 $weighed[] = (string) $this->command->queryParameters[$index][':table'];
             }
         }
@@ -662,7 +663,7 @@ class DoctorCommandTest extends TestCase
         $index = null;
 
         foreach ($this->command->queries as $position => $sql) {
-            if (str_contains($sql, 'SUM(FOUN10FREQUENCY)')) {
+            if (strpos($sql, 'SUM(FOUN10FREQUENCY)') !== false) {
                 $index = $position;
             }
         }
@@ -771,7 +772,7 @@ class DoctorCommandTest extends TestCase
 
         $asked = array_filter(
             $this->command->scalarQueries,
-            static fn (string $sql): bool => str_contains($sql, self::ATTRIBUTE_GROUP)
+            static fn (string $sql): bool => strpos($sql, self::ATTRIBUTE_GROUP) !== false
         );
 
         $this->assertSame([], $asked);
@@ -825,7 +826,7 @@ class DoctorCommandTest extends TestCase
 
         $compared = array_filter(
             $this->command->scalarQueries,
-            static fn (string $sql): bool => str_contains($sql, 'MAX(OXTIMESTAMP)')
+            static fn (string $sql): bool => strpos($sql, 'MAX(OXTIMESTAMP)') !== false
         );
 
         $this->assertSame([], $compared);
@@ -920,7 +921,7 @@ class DoctorCommandTest extends TestCase
 
         $configured = array_values(array_filter(
             $this->command->scalarQueries,
-            static fn (string $sql): bool => str_contains($sql, 'FROM ' . self::CONFIGURATION . ' ')
+            static fn (string $sql): bool => strpos($sql, 'FROM ' . self::CONFIGURATION . ' ') !== false
         ));
 
         $this->assertCount(1, $configured);
@@ -936,7 +937,7 @@ class DoctorCommandTest extends TestCase
 
         $indexed = array_values(array_filter(
             $this->command->scalarQueries,
-            static fn (string $sql): bool => str_contains($sql, 'FROM ' . self::INDEX . ' ')
+            static fn (string $sql): bool => strpos($sql, 'FROM ' . self::INDEX . ' ') !== false
         ));
 
         $this->assertCount(1, $indexed);
@@ -1198,7 +1199,7 @@ class DoctorCommandTest extends TestCase
     {
         $this->command->engine = null;
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(['--no-timing' => false, '--term' => 'hemd']));
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(['--no-timing' => false, '--term' => 'hemd']));
         $this->assertStringContainsString('Could not run a search: no search engine is registered', $this->displayText());
     }
 
@@ -1207,7 +1208,7 @@ class DoctorCommandTest extends TestCase
         $engine = $this->engineAnswers();
         $engine->failing = true;
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(['--no-timing' => false, '--term' => 'hemd']));
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(['--no-timing' => false, '--term' => 'hemd']));
         $this->assertStringContainsString('Could not run a search: the engine is not answering', $this->displayText());
     }
 
@@ -1349,7 +1350,7 @@ class DoctorCommandTest extends TestCase
     {
         $this->tables->existing = [];
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand());
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand());
         $this->assertStringContainsString('[problem]', $this->findingsBlock());
     }
 
@@ -1357,14 +1358,14 @@ class DoctorCommandTest extends TestCase
     {
         $this->tables->existing = [];
 
-        $this->assertSame(Command::FAILURE, $this->runCommand(['--strict' => true]));
+        $this->assertSame(ExitCode::FAILURE, $this->runCommand(['--strict' => true]));
     }
 
     public function testStrictSucceedsWhenNothingDoes(): void
     {
         $this->serverReports();
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(['--strict' => true]));
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(['--strict' => true]));
     }
 
     /**
@@ -1375,7 +1376,7 @@ class DoctorCommandTest extends TestCase
     {
         $this->serverReports(['max_allowed_packet' => (string) (4 * self::MEGABYTE)]);
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(['--strict' => true]));
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(['--strict' => true]));
         $this->assertStringContainsString('[hint]', $this->findingsBlock());
     }
 
@@ -1391,7 +1392,7 @@ class DoctorCommandTest extends TestCase
     {
         $this->command->databaseFails = true;
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand());
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand());
 
         $text = $this->displayText();
         $this->assertStringContainsString('version unknown', $text);

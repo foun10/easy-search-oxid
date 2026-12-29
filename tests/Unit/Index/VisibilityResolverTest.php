@@ -104,7 +104,7 @@ class VisibilityResolverTest extends TestCase
      */
     public function testWithStockManagementOffOnlyTheActiveFlagMatters(): void
     {
-        $resolver = new TestableVisibilityResolver(stockEnabledForTest: false);
+        $resolver = new TestableVisibilityResolver(false);
 
         $this->assertTrue($resolver->isVisible($this->row(['OXSTOCKFLAG' => 2, 'OXSTOCK' => 0])));
         $this->assertTrue($resolver->isVisible($this->row(['OXSTOCKFLAG' => 2, 'OXSTOCK' => -5])));

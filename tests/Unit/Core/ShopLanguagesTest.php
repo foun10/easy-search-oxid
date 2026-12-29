@@ -32,7 +32,7 @@ class ShopLanguagesTest extends TestCase
 
     public function testTheCurrentShopIsAnsweredFromTheLanguageContext(): void
     {
-        $languages = new TestableShopLanguages(currentShopId: 1);
+        $languages = new TestableShopLanguages(1);
         $languages->contextLanguages = [$this->entry(0, 'de', 'Deutsch'), $this->entry(1, 'en', 'English')];
 
         $this->assertSame(
@@ -48,7 +48,7 @@ class ShopLanguagesTest extends TestCase
      */
     public function testNamingTheCurrentShopStillUsesTheContext(): void
     {
-        $languages = new TestableShopLanguages(currentShopId: 3);
+        $languages = new TestableShopLanguages(3);
         $languages->contextLanguages = [$this->entry(0, 'de', 'Deutsch')];
 
         $languages->getActive(3);
@@ -64,7 +64,7 @@ class ShopLanguagesTest extends TestCase
      */
     public function testAnotherShopIsReadFromItsOwnConfiguration(): void
     {
-        $languages = new TestableShopLanguages(currentShopId: 1);
+        $languages = new TestableShopLanguages(1);
         $languages->contextLanguages = [$this->entry(0, 'de', 'Deutsch')];
         $languages->foreignLanguages[2] = [$this->entry(0, 'fr', 'Francais')];
 
@@ -87,7 +87,7 @@ class ShopLanguagesTest extends TestCase
 
     public function testTheFallbackAlsoAppliesToAnotherShop(): void
     {
-        $languages = new TestableShopLanguages(currentShopId: 1);
+        $languages = new TestableShopLanguages(1);
         $languages->foreignLanguages[4] = [];
 
         $this->assertSame([$this->entry(0, 'de', 'de')], $languages->getActive(4));
@@ -131,7 +131,7 @@ class ShopLanguagesTest extends TestCase
 
     public function testActivityCanBeAskedForAnotherShop(): void
     {
-        $languages = new TestableShopLanguages(currentShopId: 1);
+        $languages = new TestableShopLanguages(1);
         $languages->contextLanguages = [$this->entry(0, 'de', 'Deutsch')];
         $languages->foreignLanguages[2] = [$this->entry(5, 'it', 'Italiano')];
 

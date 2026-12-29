@@ -2,10 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [b-7.x]
+    branches: [b-6.x]
     tags: ['v*']
   pull_request:
-    branches: [b-7.x]
+    branches: [b-6.x]
   workflow_dispatch:
 
 permissions:
@@ -67,20 +67,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { oxid: '7.0', php: '8.1' }
-          - { oxid: '7.1', php: '8.1' }
-          - { oxid: '7.1', php: '8.2' }
-          - { oxid: '7.2', php: '8.2' }
-          - { oxid: '7.2', php: '8.3' }
-          - { oxid: '7.3', php: '8.2' }
-          - { oxid: '7.3', php: '8.3' }
-          - { oxid: '7.3', php: '8.4' }
-          - { oxid: '7.4', php: '8.2' }
-          - { oxid: '7.4', php: '8.3' }
-          - { oxid: '7.4', php: '8.4' }
-          - { oxid: '7.5', php: '8.3' }
-          - { oxid: '7.5', php: '8.4' }
-          - { oxid: '7.5', php: '8.5' }
+          - { oxid: '6.2', php: '7.4' }
+          - { oxid: '6.3', php: '7.4' }
+          - { oxid: '6.3', php: '8.0' }
+          - { oxid: '6.4', php: '7.4' }
+          - { oxid: '6.4', php: '8.0' }
+          - { oxid: '6.5', php: '7.4' }
+          - { oxid: '6.5', php: '8.0' }
+          - { oxid: '6.5', php: '8.1' }
 
     services:
       mysql:

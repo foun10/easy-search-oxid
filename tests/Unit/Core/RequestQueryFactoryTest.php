@@ -121,8 +121,9 @@ class RequestQueryFactoryTest extends TestCase
 
     /**
      * @dataProvider unusablePageProvider
+     * @param mixed $value
      */
-    public function testAnUnusablePageParameterIsTheFirstOne(mixed $value): void
+    public function testAnUnusablePageParameterIsTheFirstOne($value): void
     {
         $this->factory->escaped[RequestQueryFactory::PARAM_PAGE] = $value;
 
@@ -443,8 +444,9 @@ class RequestQueryFactoryTest extends TestCase
 
     /**
      * @dataProvider unusableFilterParameterProvider
+     * @param mixed $value
      */
-    public function testAFilterParameterThatIsNotAUsableArrayYieldsNoFilters(mixed $value): void
+    public function testAFilterParameterThatIsNotAUsableArrayYieldsNoFilters($value): void
     {
         $this->factory->escaped[RequestQueryFactory::PARAM_FILTER] = $value;
 
@@ -602,8 +604,9 @@ class RequestQueryFactoryTest extends TestCase
 
     /**
      * @dataProvider floatProvider
+     * @param mixed $value
      */
-    public function testOnlyNumericParametersBecomeAPrice(mixed $value, ?float $expected): void
+    public function testOnlyNumericParametersBecomeAPrice($value, ?float $expected): void
     {
         $this->factory->escaped[RequestQueryFactory::PARAM_PRICE_FROM] = $value;
 

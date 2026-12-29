@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace foun10\EasySearch\Tests\Unit\Command;
 
+use foun10\EasySearch\Command\ExitCode;
 use foun10\EasySearch\Engine\EngineLocator;
 use foun10\EasySearch\Engine\Result\Facet;
 use foun10\EasySearch\Engine\Result\FacetValue;
@@ -53,11 +54,14 @@ class BenchmarkCommandTest extends TestCase
 
         $locator = $this->createMock(EngineLocator::class);
         $locator->method('get')->willReturnCallback(function (string $name): SpySearchEngine {
-            return match ($name) {
-                'mysql' => $this->mysql,
-                'meilisearch' => $this->meili,
-                default => throw new InvalidArgumentException('Unknown search engine "' . $name . '"'),
-            };
+            switch ($name) {
+                case 'mysql':
+                    return $this->mysql;
+                case 'meilisearch':
+                    return $this->meili;
+                default:
+                    throw new InvalidArgumentException('Unknown search engine "' . $name . '"');
+            }
         });
 
         $searchLog = $this->createMock(SearchLog::class);
@@ -102,14 +106,14 @@ class BenchmarkCommandTest extends TestCase
 
     public function testAnUnknownEngineStopsTheRun(): void
     {
-        $this->assertSame(Command::FAILURE, $this->runCommand(['--engines' => 'elastic']));
+        $this->assertSame(ExitCode::FAILURE, $this->runCommand(['--engines' => 'elastic']));
         $this->assertStringContainsString('Unknown search engine "elastic"', $this->display());
         $this->assertSame(0, $this->mysql->searchCount());
     }
 
     public function testNamingNoEngineAtAllStopsTheRun(): void
     {
-        $this->assertSame(Command::FAILURE, $this->runCommand(['--engines' => ' , ']));
+        $this->assertSame(ExitCode::FAILURE, $this->runCommand(['--engines' => ' , ']));
         $this->assertStringContainsString('Name at least one engine', $this->display());
     }
 
@@ -119,7 +123,7 @@ class BenchmarkCommandTest extends TestCase
      */
     public function testASingleEngineIsAllowed(): void
     {
-        $this->assertSame(Command::SUCCESS, $this->runCommand(['--engines' => 'mysql']));
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(['--engines' => 'mysql']));
         $this->assertSame(0, $this->meili->searchCount());
     }
 
@@ -131,7 +135,7 @@ class BenchmarkCommandTest extends TestCase
     {
         $this->meili->available = false;
 
-        $this->assertSame(Command::FAILURE, $this->runCommand());
+        $this->assertSame(ExitCode::FAILURE, $this->runCommand());
 
         $display = $this->display();
 
@@ -392,7 +396,7 @@ class BenchmarkCommandTest extends TestCase
     {
         $this->mysql->failing = true;
 
-        $this->assertSame(Command::SUCCESS, $this->tester->execute(['--runs' => '1', '--terms' => 'jacke']));
+        $this->assertSame(ExitCode::SUCCESS, $this->tester->execute(['--runs' => '1', '--terms' => 'jacke']));
         $this->assertStringNotContainsString('+ filter', $this->display());
     }
 
@@ -479,7 +483,7 @@ class BenchmarkCommandTest extends TestCase
     {
         $this->meili->failing = true;
 
-        $this->assertSame(Command::SUCCESS, $this->runCommand(['--terms' => 'jacke']));
+        $this->assertSame(ExitCode::SUCCESS, $this->runCommand(['--terms' => 'jacke']));
         $this->assertStringContainsString('meilisearch 0', $this->display());
     }
 
@@ -559,7 +563,7 @@ class BenchmarkCommandTest extends TestCase
     public function testAMissingComparisonFileIsAWarningNotACrash(): void
     {
         $this->assertSame(
-            Command::SUCCESS,
+            ExitCode::SUCCESS,
             $this->runCommand(['--terms' => 'jacke', '--compare' => 'gone.json'])
         );
         $this->assertStringContainsString(
@@ -573,7 +577,7 @@ class BenchmarkCommandTest extends TestCase
         $this->command->files['notes.txt'] = 'just some notes';
 
         $this->assertSame(
-            Command::SUCCESS,
+            ExitCode::SUCCESS,
             $this->runCommand(['--terms' => 'jacke', '--compare' => 'notes.txt'])
         );
         $this->assertStringContainsString('notes.txt is not a benchmark file', $this->display());

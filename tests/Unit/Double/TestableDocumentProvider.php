@@ -62,7 +62,7 @@ class TestableDocumentProvider extends DocumentProvider
     {
         return array_values(array_filter(
             $this->queries,
-            static fn (string $sql): bool => str_contains($sql, 'oxv_' . $table . '_')
+            static fn (string $sql): bool => strpos($sql, 'oxv_' . $table . '_') !== false
         ));
     }
 
@@ -74,7 +74,7 @@ class TestableDocumentProvider extends DocumentProvider
     public function parametersFor(string $table): array
     {
         foreach ($this->queries as $index => $sql) {
-            if (str_contains($sql, 'oxv_' . $table . '_')) {
+            if (strpos($sql, 'oxv_' . $table . '_') !== false) {
                 return $this->queryParameters[$index];
             }
         }
@@ -87,21 +87,21 @@ class TestableDocumentProvider extends DocumentProvider
         $this->queries[] = $sql;
         $this->queryParameters[] = $parameters;
 
-        if (str_contains($sql, 'information_schema.tables')) {
+        if (strpos($sql, 'information_schema.tables') !== false) {
             $this->editionChecks++;
 
             return $this->hasShopPriceOverrides ? [['1' => 1]] : [];
         }
 
-        if (str_contains($sql, 'oxv_oxobject2attribute_')) {
+        if (strpos($sql, 'oxv_oxobject2attribute_') !== false) {
             return $this->attributeRows;
         }
 
-        if (str_contains($sql, 'oxv_oxobject2category_')) {
+        if (strpos($sql, 'oxv_oxobject2category_') !== false) {
             return $this->categoryAssignmentRows;
         }
 
-        if (str_contains($sql, 'oxv_oxcategories_')) {
+        if (strpos($sql, 'oxv_oxcategories_') !== false) {
             $this->categoryTreeReads++;
 
             return $this->categoryRows;

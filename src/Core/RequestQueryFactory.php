@@ -220,21 +220,21 @@ class RequestQueryFactory
         }
 
         $sortSql = strtolower($sortSql);
-        $isDescending = str_contains($sortSql, 'desc');
+        $isDescending = strpos($sortSql, 'desc') !== false;
 
-        if (str_contains($sortSql, 'oxprice')) {
+        if (strpos($sortSql, 'oxprice') !== false) {
             return $isDescending ? SearchQuery::SORT_PRICE_DESC : SearchQuery::SORT_PRICE_ASC;
         }
 
-        if (str_contains($sortSql, 'oxtitle')) {
+        if (strpos($sortSql, 'oxtitle') !== false) {
             return SearchQuery::SORT_TITLE_ASC;
         }
 
-        if (str_contains($sortSql, 'oxinsert')) {
+        if (strpos($sortSql, 'oxinsert') !== false) {
             return SearchQuery::SORT_NEWEST;
         }
 
-        if (str_contains($sortSql, 'oxsold')) {
+        if (strpos($sortSql, 'oxsold') !== false) {
             return SearchQuery::SORT_BESTSELLER;
         }
 
@@ -271,9 +271,10 @@ class RequestQueryFactory
      * Language or Request objects, so the parameter rules - what counts as an
      * ID, where the filter caps bite, how a sort fragment maps - can be proven
      * without a shop.
+     *
+     * @return mixed
      */
-
-    protected function getEscapedParameter(string $parameter): mixed
+    protected function getEscapedParameter(string $parameter)
     {
         return Registry::getRequest()->getRequestEscapedParameter($parameter);
     }
@@ -282,8 +283,9 @@ class RequestQueryFactory
      * The unescaped value. Only the search term is read this way: it is shown
      * back to the customer and re-encoded by the view, so it must not arrive
      * already escaped.
+     * @return mixed
      */
-    protected function getRawParameter(string $parameter): mixed
+    protected function getRawParameter(string $parameter)
     {
         return Registry::getRequest()->getRequestParameter($parameter);
     }

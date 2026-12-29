@@ -278,8 +278,9 @@ class AttributeControllerTest extends TestCase
 
     /**
      * @dataProvider notAListProvider
+     * @param mixed $value
      */
-    public function testAnythingThatIsNotAListIsNoIdsAtAll(mixed $value): void
+    public function testAnythingThatIsNotAListIsNoIdsAtAll($value): void
     {
         $this->assertSame([], $this->controller->toIdListPublic($value));
     }

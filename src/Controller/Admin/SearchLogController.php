@@ -357,11 +357,14 @@ class SearchLogController extends AdminController
         $period = $this->getPeriod();
         $time = strtotime($period->getFrom()) ?: time();
 
-        return match ($period->getName()) {
-            Period::DAY => date('d.m.Y', $time),
-            Period::YEAR => date('Y', $time),
-            default => $this->getMonthName((int) date('n', $time)) . ' ' . date('Y', $time),
-        };
+        switch ($period->getName()) {
+            case Period::DAY:
+                return date('d.m.Y', $time);
+            case Period::YEAR:
+                return date('Y', $time);
+            default:
+                return $this->getMonthName((int) date('n', $time)) . ' ' . date('Y', $time);
+        }
     }
 
     /**
@@ -423,8 +426,9 @@ class SearchLogController extends AdminController
     /**
      * Thousands separators, German, in one place - the template asks for them
      * rather than each list formatting its own way.
+     * @param float|int|string $value
      */
-    public function formatNumber(int|float|string $value): string
+    public function formatNumber($value): string
     {
         return number_format((float) $value, 0, ',', '.');
     }
@@ -434,7 +438,7 @@ class SearchLogController extends AdminController
      */
     public function formatDate(?string $value): string
     {
-        if ($value === null || $value === '' || str_starts_with($value, '0000')) {
+        if ($value === null || $value === '' || strpos($value, '0000') === 0) {
             return '';
         }
 
@@ -457,11 +461,11 @@ class SearchLogController extends AdminController
      * @template T
      *
      * @param callable(SearchLog): T $read
-     * @param T $fallback
+     * @param mixed $fallback
      *
      * @return T
      */
-    protected function read(callable $read, mixed $fallback): mixed
+    protected function read(callable $read, $fallback)
     {
         try {
             /** @var SearchLog $log */
@@ -578,9 +582,7 @@ class SearchLogController extends AdminController
      * Utils object, so what the screen decides - which period and scope it
      * reports on, what the chart looks like, which rows are searches at all -
      * can be proven without a shop.
-     */
-
-    /**
+     *
      * @return \OxidEsales\Eshop\Core\Request
      */
     protected function getRequest()

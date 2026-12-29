@@ -36,11 +36,18 @@ class FacetAssembler
      */
     protected const MIN_VALUES = 2;
 
+    protected ModuleSettings $moduleSettings;
+    protected AttributeConfiguration $attributeConfiguration;
+    protected AttributeTitles $attributeTitles;
+
     public function __construct(
-        protected ModuleSettings $moduleSettings,
-        protected AttributeConfiguration $attributeConfiguration,
-        protected AttributeTitles $attributeTitles
+        ModuleSettings $moduleSettings,
+        AttributeConfiguration $attributeConfiguration,
+        AttributeTitles $attributeTitles
     ) {
+        $this->moduleSettings = $moduleSettings;
+        $this->attributeConfiguration = $attributeConfiguration;
+        $this->attributeTitles = $attributeTitles;
     }
 
     /**

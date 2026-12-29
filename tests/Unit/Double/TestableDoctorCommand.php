@@ -90,11 +90,11 @@ class TestableDoctorCommand extends DoctorCommand
             throw new RuntimeException('the database is not answering');
         }
 
-        if (str_contains($sql, 'SHOW VARIABLES LIKE')) {
+        if (strpos($sql, 'SHOW VARIABLES LIKE') !== false) {
             return $this->answerServerVariable($sql);
         }
 
-        if (str_contains($sql, 'information_schema.tables')) {
+        if (strpos($sql, 'information_schema.tables') !== false) {
             $stats = $this->tableStats[(string) ($parameters[':table'] ?? '')] ?? null;
 
             return $stats === null
@@ -103,7 +103,7 @@ class TestableDoctorCommand extends DoctorCommand
         }
 
         // Both dictionary reads name the same table; only one of them sums.
-        if (str_contains($sql, 'SUM(FOUN10FREQUENCY)')) {
+        if (strpos($sql, 'SUM(FOUN10FREQUENCY)') !== false) {
             return array_map(
                 static fn (array $row): array => ['term' => $row['term'], 'frequency' => $row['frequency']],
                 $this->shortTerms
@@ -113,7 +113,10 @@ class TestableDoctorCommand extends DoctorCommand
         return $this->busiestTerm === null ? [] : [['term' => $this->busiestTerm]];
     }
 
-    protected function queryScalar(string $sql): mixed
+    /**
+     * @return mixed
+     */
+    protected function queryScalar(string $sql)
     {
         $this->scalarQueries[] = $sql;
 
@@ -123,7 +126,7 @@ class TestableDoctorCommand extends DoctorCommand
 
         $table = $this->tableOf($sql);
 
-        if (str_contains($sql, 'COUNT(*)')) {
+        if (strpos($sql, 'COUNT(*)') !== false) {
             return $this->scopeCounts[$table] ?? 0;
         }
 
@@ -157,7 +160,7 @@ class TestableDoctorCommand extends DoctorCommand
     {
         return array_values(array_filter(
             $this->queries,
-            static fn (string $sql): bool => str_contains($sql, $table)
+            static fn (string $sql): bool => strpos($sql, $table) !== false
         ));
     }
 
@@ -167,7 +170,7 @@ class TestableDoctorCommand extends DoctorCommand
     protected function answerServerVariable(string $sql): array
     {
         foreach ($this->serverVariables as $name => $value) {
-            if (str_contains($sql, "'" . $name . "'")) {
+            if (strpos($sql, "'" . $name . "'") !== false) {
                 return [['Value' => $value]];
             }
         }

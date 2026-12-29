@@ -59,9 +59,11 @@ class MySqlIndexWriter implements IndexWriterInterface
      */
     protected array $touchedShops = [];
 
-    public function __construct(
-        protected IndexTables $tables
-    ) {
+    protected IndexTables $tables;
+
+    public function __construct(IndexTables $tables)
+    {
+        $this->tables = $tables;
     }
 
     public function begin(array $scopes = []): void

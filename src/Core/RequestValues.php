@@ -26,12 +26,18 @@ namespace foun10\EasySearch\Core;
  */
 trait RequestValues
 {
-    protected function toString(mixed $value): string
+    /**
+     * @param mixed $value
+     */
+    protected function toString($value): string
     {
         return is_scalar($value) ? (string) $value : '';
     }
 
-    protected function toInt(mixed $value): int
+    /**
+     * @param mixed $value
+     */
+    protected function toInt($value): int
     {
         return is_scalar($value) ? (int) $value : 0;
     }

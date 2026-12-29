@@ -41,10 +41,13 @@ class SynonymExpander
      */
     protected array $compiled = [];
 
-    public function __construct(
-        protected SynonymConfiguration $configuration,
-        protected Normalizer $normalizer
-    ) {
+    protected SynonymConfiguration $configuration;
+    protected Normalizer $normalizer;
+
+    public function __construct(SynonymConfiguration $configuration, Normalizer $normalizer)
+    {
+        $this->configuration = $configuration;
+        $this->normalizer = $normalizer;
     }
 
     /**

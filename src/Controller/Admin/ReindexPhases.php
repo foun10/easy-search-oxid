@@ -53,12 +53,20 @@ trait ReindexPhases
         $phase = $this->toString($request->getRequestEscapedParameter('phase'));
 
         try {
-            $payload = match ($phase) {
-                Reindex::PHASE_CLEAR => $this->clearPhase($shopId, $langId),
-                Reindex::PHASE_CATEGORY => $this->categoryPhase($shopId, $langId),
-                Reindex::PHASE_DICTIONARY => $this->dictionaryPhase($shopId, $langId),
-                default => $this->indexPhase($shopId, $langId, $request),
-            };
+            switch ($phase) {
+                case Reindex::PHASE_CLEAR:
+                    $payload = $this->clearPhase($shopId, $langId);
+                    break;
+                case Reindex::PHASE_CATEGORY:
+                    $payload = $this->categoryPhase($shopId, $langId);
+                    break;
+                case Reindex::PHASE_DICTIONARY:
+                    $payload = $this->dictionaryPhase($shopId, $langId);
+                    break;
+                default:
+                    $payload = $this->indexPhase($shopId, $langId, $request);
+                    break;
+            }
 
             $this->sendJson(['ok' => true] + $payload);
         } catch (Throwable $exception) {

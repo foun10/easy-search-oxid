@@ -54,12 +54,21 @@ class FacetBuilder
      */
     protected array $hasGroupCounts = [];
 
+    protected ConditionBuilder $conditionBuilder;
+    protected AttributeConfiguration $attributeConfiguration;
+    protected FacetAssembler $facetAssembler;
+    protected IndexTables $tables;
+
     public function __construct(
-        protected ConditionBuilder $conditionBuilder,
-        protected AttributeConfiguration $attributeConfiguration,
-        protected FacetAssembler $facetAssembler,
-        protected IndexTables $tables
+        ConditionBuilder $conditionBuilder,
+        AttributeConfiguration $attributeConfiguration,
+        FacetAssembler $facetAssembler,
+        IndexTables $tables
     ) {
+        $this->conditionBuilder = $conditionBuilder;
+        $this->attributeConfiguration = $attributeConfiguration;
+        $this->facetAssembler = $facetAssembler;
+        $this->tables = $tables;
     }
 
     /**

@@ -121,8 +121,10 @@ class TestableSuggestController extends SuggestController
 
     protected function getService(string $id): object
     {
-        return $this->services[$id]
-            ?? throw new RuntimeException('no service registered for ' . $id);
+        if (!isset($this->services[$id])) {
+            throw new RuntimeException('no service registered for ' . $id);
+        }
+        return $this->services[$id];
     }
 
     /**

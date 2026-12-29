@@ -62,10 +62,15 @@ class DoctorCommand extends Command
      */
     protected array $findings = [];
 
+    protected ShopLanguages $shopLanguages;
+    protected IndexTables $tables;
+
     public function __construct(
-        protected ShopLanguages $shopLanguages,
-        protected IndexTables $tables
+        ShopLanguages $shopLanguages,
+        IndexTables $tables
     ) {
+        $this->shopLanguages = $shopLanguages;
+        $this->tables = $tables;
         parent::__construct(null);
     }
 
@@ -112,8 +117,8 @@ class DoctorCommand extends Command
         $this->reportFindings($style);
 
         return $input->getOption('strict') && $this->hasProblems()
-            ? Command::FAILURE
-            : Command::SUCCESS;
+            ? ExitCode::FAILURE
+            : ExitCode::SUCCESS;
     }
 
     /**
@@ -636,7 +641,10 @@ class DoctorCommand extends Command
         }
     }
 
-    protected function scalar(string $sql): mixed
+    /**
+     * @return mixed
+     */
+    protected function scalar(string $sql)
     {
         try {
             return $this->queryScalar($sql);
@@ -662,7 +670,10 @@ class DoctorCommand extends Command
         return DatabaseHelper::fetchAll($sql, $parameters);
     }
 
-    protected function queryScalar(string $sql): mixed
+    /**
+     * @return mixed
+     */
+    protected function queryScalar(string $sql)
     {
         return DatabaseProvider::getDb()->getOne($sql);
     }

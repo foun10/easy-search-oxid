@@ -36,9 +36,11 @@ class IndexTables
      */
     protected array $known = [];
 
-    public function __construct(
-        protected TableSchema $schema
-    ) {
+    protected TableSchema $schema;
+
+    public function __construct(TableSchema $schema)
+    {
+        $this->schema = $schema;
     }
 
     public function index(int $shopId): string
