@@ -211,11 +211,6 @@ class IndexWriterTest extends TestCase
     }
 
     /**
-     * The swap is a RENAME of three tables in one statement, so nothing must be
-     * left behind under a shadow or retired name - those are what the doctor
-     * command reports as a rebuild that died halfway.
-     */
-    /**
      * The languages of a shop share one set of tables and the swap replaces all
      * of it, so a rebuild of one language has to take the others along - the
      * admin screen rebuilds one language at a time, through clearScopeBatch()
@@ -246,6 +241,11 @@ class IndexWriterTest extends TestCase
         $this->assertSame(1, $this->search('winterjacke')->getTotalCount());
     }
 
+    /**
+     * The swap is a RENAME of three tables in one statement, so nothing must be
+     * left behind under a shadow or retired name - those are what the doctor
+     * command reports as a rebuild that died halfway.
+     */
     public function testTheSwapLeavesNoShadowOrRetiredTablesBehind(): void
     {
         $this->rebuild([$this->document('a-1', 'Winterjacke', 'winterjacke daunen')]);

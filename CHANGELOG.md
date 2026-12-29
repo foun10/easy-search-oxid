@@ -27,9 +27,9 @@ and MySQL or Meilisearch as the engine.
   of index tables and a rebuild swaps the whole set, so a rebuild in the admin, which runs one
   language at a time, left only the last one in the index. The other languages silently went
   back to the shop's own search. `foun10:easysearch:reindex --lang-id` was affected too.
-  This bug is in 7.0.0.
+  On the OXID 7 line this is fixed in 7.0.1.
 - **Meilisearch: a shop without synonym rules could not build its index.** The empty rule list was
-  sent as `[]` where the service requires `{}`, and it refused the settings. This bug is in 7.0.0.
+  sent as `[]` where the service requires `{}`, and it refused the settings. On the OXID 7 line this is fixed in 7.0.1.
 
 The changes of the OXID 7 line are in the
 [changelog on `b-7.x`](https://github.com/foun10/easy-search-oxid/blob/b-7.x/CHANGELOG.md).
