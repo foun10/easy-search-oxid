@@ -8,6 +8,9 @@
  * entirely and style the classes yourself - once the module is wired into a
  * real theme.
  *
+ * Sizes are in px, not rem: Flow sets the root font size to 10px and Wave leaves
+ * it at 16px, so a rem would mean two different things.
+ *
  * Deliberately not shipped as the module's opinion about how a shop should
  * look. It exists so the templates in views/frontend/tpl are presentable the
  * moment they are included, rather than a pile of unstyled spans that has to be
@@ -23,7 +26,7 @@
     --foun10-border: var(--bs-border-color, #dee2e6);
     --foun10-muted: var(--bs-secondary-color, #6c757d);
     --foun10-surface: var(--bs-body-bg, #fff);
-    --foun10-radius: var(--bs-border-radius, .375rem);
+    --foun10-radius: var(--bs-border-radius, 6px);
 }
 
 /* ---------------------------------------------------------------
@@ -33,7 +36,7 @@
 .foun10-search-toolbar {
     display: inline-flex;
     align-items: center;
-    margin: .5rem 0;
+    margin: 8px 0;
 }
 
 /* Shape and size are deliberately not set here. The template gives the button
@@ -42,18 +45,18 @@
    own is exactly what made it the only rounded thing in the row. Only the
    colours are ours: black on white, so it does not compete with the products
    the way an accent-coloured call to action would. */
-.foun10-facets__toggle {
+button.foun10-facets__toggle {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
+    gap: 8px;
     white-space: nowrap;
     background: #fff;
     color: #000;
-    border-color: currentColor;
+    border: 1px solid var(--foun10-border);
 }
 
-.foun10-facets__toggle:hover,
-.foun10-facets__toggle:focus-visible {
+button.foun10-facets__toggle:hover,
+button.foun10-facets__toggle:focus-visible {
     background: #000;
     color: #fff;
     border-color: #000;
@@ -73,8 +76,8 @@
 }
 
 .foun10-facets__toggle svg {
-    width: 1rem;
-    height: 1rem;
+    width: 16px;
+    height: 16px;
 }
 
 /* The only place the filter count appears while the panel is shut, which is
@@ -83,13 +86,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding: 0 .35rem;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5.6px;
     border-radius: 999px;
     background: var(--foun10-accent);
     color: #fff;
-    font-size: .75rem;
+    font-size: 12px;
     line-height: 1;
 }
 
@@ -107,7 +110,7 @@
     bottom: 0;
     display: flex;
     flex-direction: column;
-    width: 25rem;
+    width: 400px;
     max-width: 100%;
     background: var(--foun10-surface);
     text-align: left;
@@ -119,7 +122,7 @@
 .foun10-panel.is-open {
     visibility: visible;
     transform: none;
-    box-shadow: 0 0 2rem rgba(0, 0, 0, .2);
+    box-shadow: 0 0 32px rgba(0, 0, 0, .2);
 }
 
 .foun10-panel:focus {
@@ -144,21 +147,21 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1rem;
+    padding: 16px;
     border-bottom: 1px solid var(--foun10-border);
 }
 
 .foun10-panel__title {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 20px;
 }
 
 .foun10-panel__close {
-    padding: 0 .25rem;
+    padding: 0 4px;
     border: 0;
     background: none;
     color: inherit;
-    font-size: 1.75rem;
+    font-size: 28px;
     line-height: 1;
     cursor: pointer;
 }
@@ -166,7 +169,7 @@
 .foun10-panel__body {
     flex: 1 1 auto;
     overflow-y: auto;
-    padding: 1rem;
+    padding: 16px;
 }
 
 .foun10-panel-open {
@@ -182,31 +185,31 @@
 .foun10-facets__sheet-body {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 24px;
 }
 
 .foun10-facets__sheet-actions {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 16px;
 }
 
 .foun10-facets__reset {
-    font-size: .85rem;
+    font-size: 13.6px;
     color: var(--foun10-muted);
 }
 
 .foun10-facets {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 24px;
 }
 
 .foun10-facet__head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin-bottom: .5rem;
+    margin-bottom: 8px;
 }
 
 .foun10-facet__title {
@@ -214,14 +217,14 @@
 }
 
 .foun10-facet__selected {
-    font-size: .8rem;
+    font-size: 12.8px;
     color: var(--foun10-muted);
 }
 
 .foun10-facet__values {
     display: flex;
     flex-wrap: wrap;
-    gap: .5rem;
+    gap: 8px;
 }
 
 /* ---------------------------------------------------------------
@@ -232,8 +235,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 2.25rem;
-    padding: .35rem .75rem;
+    min-height: 36px;
+    padding: 5.6px 12px;
     border: 1px solid var(--foun10-border);
     border-radius: var(--foun10-radius);
     background: var(--foun10-surface);
@@ -268,7 +271,7 @@
 }
 
 .foun10-facet__value--color {
-    width: 2.25rem;
+    width: 36px;
     padding: 0;
     /* The swatch is the content, so the border has to stay off the colour. */
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
@@ -279,7 +282,7 @@
 }
 
 .foun10-facets__apply {
-    padding: 1rem;
+    padding: 16px;
     border-top: 1px solid var(--foun10-border);
 }
 
@@ -295,8 +298,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .5rem;
-    margin-bottom: 1rem;
+    gap: 8px;
+    margin-bottom: 16px;
 }
 
 /* Square corners. The theme's own buttons are slightly rounded, so this is a
@@ -306,12 +309,12 @@
 .foun10-active-filter {
     display: inline-flex;
     align-items: center;
-    gap: .4rem;
-    padding: .3rem .6rem;
+    gap: 6.4px;
+    padding: 4.8px 9.6px;
     border: 1px solid var(--foun10-border);
     border-radius: 0;
     background: var(--foun10-surface);
-    font-size: .85rem;
+    font-size: 13.6px;
     line-height: 1.4;
     text-decoration: none;
     color: inherit;
@@ -329,8 +332,8 @@
    the tile in the panel shows rather than as a status dot. */
 .foun10-active-filter__swatch {
     display: inline-block;
-    width: .85rem;
-    height: .85rem;
+    width: 13.6px;
+    height: 13.6px;
     border-radius: 2px;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
 }
@@ -342,9 +345,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: .9rem;
-    height: .9rem;
-    font-size: 1.15rem;
+    width: 14.4px;
+    height: 14.4px;
+    font-size: 18.4px;
     line-height: 1;
     opacity: .55;
 }
@@ -354,7 +357,7 @@
 }
 
 .foun10-active-filters__reset {
-    font-size: .85rem;
+    font-size: 13.6px;
     color: var(--foun10-muted);
 }
 
@@ -363,12 +366,12 @@
    --------------------------------------------------------------- */
 
 .foun10-correction {
-    margin-bottom: .5rem;
+    margin-bottom: 8px;
     color: var(--foun10-muted);
 }
 
 .foun10-correction__original {
-    margin-left: .5rem;
+    margin-left: 8px;
 }
 
 /* ---------------------------------------------------------------
@@ -395,7 +398,7 @@
     border: 1px solid var(--foun10-border);
     border-radius: var(--foun10-radius);
     background: var(--foun10-surface);
-    box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .1);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, .1);
 }
 
 /* On a phone the search box is a fraction of the screen, and a dropdown the
@@ -427,18 +430,29 @@
 
 /* Two columns: terms and categories on the left, products on the right. The
    script already builds them that way; this is what stops them stacking. Below
-   the breakpoint they become one column, because two 10rem columns on a phone
+   the breakpoint they become one column, because two 160px columns on a phone
    are unreadable. */
 .foun10-suggest__inner {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1rem 2rem;
-    padding: 1rem;
+    gap: 16px 32px;
+    padding: 16px;
 }
 
 @media (min-width: 768px) {
+    /* The search box of Wave and Flow is narrower than two columns need, so the
+       dropdown grows past it on both sides. */
+    .foun10-suggest {
+        right: auto;
+        left: 50%;
+        width: 640px;
+        min-width: 100%;
+        max-width: 90vw;
+        transform: translateX(-50%);
+    }
+
     .foun10-suggest__inner {
-        grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+        grid-template-columns: minmax(192px, 1fr) minmax(0, 2fr);
     }
 }
 
@@ -447,15 +461,15 @@
 }
 
 .foun10-suggest__group + .foun10-suggest__group {
-    margin-top: 1rem;
+    margin-top: 16px;
 }
 
 .foun10-suggest__label {
-    font-size: .75rem;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: .04em;
     color: var(--foun10-muted);
-    margin-bottom: .5rem;
+    margin-bottom: 8px;
 }
 
 .foun10-suggest__term,
@@ -463,8 +477,8 @@
 .foun10-suggest__product {
     display: flex;
     align-items: center;
-    gap: .6rem;
-    padding: .4rem .3rem;
+    gap: 9.6px;
+    padding: 6.4px 4.8px;
     border-radius: var(--foun10-radius);
     text-decoration: none;
     color: inherit;
@@ -496,9 +510,9 @@
    the image constrained inside it - otherwise the picture renders at its own
    size and sits on top of the title. */
 .foun10-suggest__thumb {
-    flex: 0 0 3rem;
-    width: 3rem;
-    height: 3rem;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
 }
 
 .foun10-suggest__thumb img {
@@ -517,7 +531,7 @@
 .foun10-suggest__price {
     flex: 0 0 auto;
     margin-left: auto;
-    padding-left: .5rem;
+    padding-left: 8px;
     white-space: nowrap;
 }
 
@@ -532,7 +546,7 @@
 .foun10-suggest__brand,
 .foun10-suggest__category-path {
     display: block;
-    font-size: .8rem;
+    font-size: 12.8px;
     color: var(--foun10-muted);
 }
 
@@ -541,15 +555,15 @@
 }
 
 .foun10-suggest__price-old {
-    margin-left: .35rem;
+    margin-left: 5.6px;
     text-decoration: line-through;
     color: var(--foun10-muted);
-    font-size: .85rem;
+    font-size: 13.6px;
 }
 
 .foun10-suggest__footer {
     border-top: 1px solid var(--foun10-border);
-    padding: .75rem 1rem;
+    padding: 12px 16px;
     text-align: center;
 }
 

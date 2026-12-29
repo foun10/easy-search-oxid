@@ -98,12 +98,13 @@ class IndexWriterTest extends TestCase
         string $searchText,
         array $attributes = [],
         bool $visible = true,
-        string $groupId = ''
+        string $groupId = '',
+        int $langId = self::LANG_ID
     ): IndexDocument {
         return new IndexDocument(
-            md5($articleId . '_' . self::SCRATCH_SHOP_ID . '_' . self::LANG_ID),
+            md5($articleId . '_' . self::SCRATCH_SHOP_ID . '_' . $langId),
             self::SCRATCH_SHOP_ID,
-            self::LANG_ID,
+            $langId,
             $articleId,
             '',
             $groupId !== '' ? $groupId : $articleId,
@@ -214,6 +215,37 @@ class IndexWriterTest extends TestCase
      * left behind under a shadow or retired name - those are what the doctor
      * command reports as a rebuild that died halfway.
      */
+    /**
+     * The languages of a shop share one set of tables and the swap replaces all
+     * of it, so a rebuild of one language has to take the others along - the
+     * admin screen rebuilds one language at a time, through clearScopeBatch()
+     * and resume(), and so does the command with --lang-id.
+     */
+    public function testRebuildingOneLanguageKeepsTheOthers(): void
+    {
+        $shopId = self::SCRATCH_SHOP_ID;
+        $german = $this->document('a-1', 'Winterjacke', 'winterjacke');
+        $english = $this->document('a-1', 'Winter jacket', 'winter jacket', [], true, '', 1);
+
+        $this->writer->begin([['shopId' => $shopId, 'langId' => 0], ['shopId' => $shopId, 'langId' => 1]]);
+        $this->writer->write([$german, $english]);
+        $this->writer->commit();
+
+        // As the command does it.
+        $this->rebuild([$german]);
+        $this->assertTrue($this->engine->isAvailable($shopId, 0));
+        $this->assertTrue($this->engine->isAvailable($shopId, 1), 'the command dropped the other language');
+
+        // As the admin screen does it.
+        $this->writer->clearScopeBatch($shopId, 1, 500);
+        $this->writer->resume([['shopId' => $shopId, 'langId' => 1]]);
+        $this->writer->write([$english]);
+        $this->writer->commit();
+
+        $this->assertTrue($this->engine->isAvailable($shopId, 0), 'the admin screen dropped the other language');
+        $this->assertSame(1, $this->search('winterjacke')->getTotalCount());
+    }
+
     public function testTheSwapLeavesNoShadowOrRetiredTablesBehind(): void
     {
         $this->rebuild([$this->document('a-1', 'Winterjacke', 'winterjacke daunen')]);

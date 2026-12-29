@@ -219,6 +219,44 @@ class MySqlIndexWriterTest extends TestCase
         $this->assertCount(3, $this->tables->shadowsCreated);
     }
 
+    /**
+     * The swap replaces every language of a shop at once, so the ones a run does
+     * not rebuild have to be in the shadow table before it.
+     */
+    public function testALimitedRunCarriesTheOtherLanguagesOver(): void
+    {
+        $this->tables->existing = ['foun10easysearchindex_s1', 'foun10easysearchindexattribute_s1'];
+        $this->writer->begin([['shopId' => 1, 'langId' => 0], ['shopId' => 1, 'langId' => 2], ['shopId' => 7, 'langId' => 5]]);
+
+        $statements = array_map(
+            static fn (string $sql): string => (string) preg_replace('/\\s+/', ' ', $sql),
+            $this->writer->executedSql()
+        );
+
+        $this->assertSame([
+            'INSERT INTO foun10easysearchindex_s1_tmp SELECT * FROM foun10easysearchindex_s1 WHERE FOUN10LANGID NOT IN (0, 2)',
+            'INSERT INTO foun10easysearchindexattribute_s1_tmp SELECT * FROM foun10easysearchindexattribute_s1 WHERE FOUN10LANGID NOT IN (0, 2)',
+        ], $statements, 'shop 7 has no live tables and nothing to carry');
+    }
+
+    public function testClearingOneLanguageCarriesTheOthersOver(): void
+    {
+        $this->tables->existing = ['foun10easysearchindex_s1', 'foun10easysearchindexattribute_s1'];
+        $this->writer->clearScopeBatch(1, 3, 500);
+
+        $this->assertCount(2, $this->writer->executedSql());
+        $this->assertStringContainsString('NOT IN (3)', $this->writer->executedSql()[0]);
+    }
+
+    public function testAFullRunCarriesNothingOver(): void
+    {
+        $this->tables->existing = ['foun10easysearchindex_s1', 'foun10easysearchindexattribute_s1'];
+        $this->writer->allShopIds = [1];
+        $this->writer->begin();
+
+        $this->assertSame([], $this->writer->executedSql());
+    }
+
     // ---------------------------------------------------------------
     // writing documents
     // ---------------------------------------------------------------

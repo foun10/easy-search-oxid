@@ -13,7 +13,7 @@ use OxidEsales\Eshop\Core\TableViewNameGenerator;
  *
  * Lives in foun10easysearchattribute rather than in the module settings: settings
  * are written to var/configuration and pushed to the database by
- * oe:module:deploy-configurations, so every release would overwrite whatever a
+ * oe:module:apply-configuration, so every release would overwrite whatever a
  * merchant configured. A table is left alone by deployment.
  *
  * Reads are memoised per shop for the request. Both lists are asked for on

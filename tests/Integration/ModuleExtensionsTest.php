@@ -189,7 +189,7 @@ class ModuleExtensionsTest extends TestCase
     }
 
     /**
-     * The no-argument methods views/twig/frontend/* calls on the controller.
+     * The no-argument methods views/frontend/tpl/* call on the controller.
      *
      * @return array<string, array{0: string}>
      */

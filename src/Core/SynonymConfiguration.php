@@ -11,7 +11,7 @@ use OxidEsales\Eshop\Core\DatabaseProvider;
  *
  * Same reasoning as AttributeConfiguration: this is editorial content a
  * merchant maintains in the admin, so it lives in its own table where
- * oe:module:deploy-configurations cannot overwrite it on the next release.
+ * oe:module:apply-configuration cannot overwrite it on the next release.
  *
  * Scoped per language as well as per shop. A synonym list is language bound -
  * "bh ↔ büstenhalter" says nothing about an English catalogue - so a second

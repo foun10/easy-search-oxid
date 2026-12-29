@@ -237,7 +237,7 @@ class SuggestController extends FrontendController
      * formats prices.
      *
      * Mirrors Internal\Transition\Adapter\TemplateLogic\FormatPriceLogic,
-     * which is what the format_price twig function uses - same separators, same
+     * which is what the oxprice Smarty function uses - same separators, same
      * decimals, and the sign on the side the currency configuration asks for
      * ("Front" means in front and without a space). Reimplemented rather than
      * called because that class lives under Internal and is not public API.

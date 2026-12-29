@@ -205,7 +205,7 @@ class ConfigurationRoundTripTest extends TestCase
     /**
      * The module's own text columns are utf8mb4, which is the part it controls.
      *
-     * Four-byte characters still do not survive a round trip on a stock OXID 7
+     * Four-byte characters still do not survive a round trip on a stock OXID 6
      * CE, and that is worth knowing rather than worth fixing here: the shop's
      * own tables are utf8mb3, so the connection is too, and an emoji is
      * replaced with "?" on its way in - before the module's column ever sees
