@@ -5,8 +5,7 @@ All notable changes to this module are documented here. The format follows
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 The major version tracks the OXID line this module targets, not a generation of the module:
-`7.x` on the `b-7.x` branch is for OXID 7. There is no OXID 6 line — the module uses PHP 8.1
-features throughout and Twig-only admin templates.
+`7.x` on the `b-7.x` branch is for OXID 7, `6.x` on `b-6.x` for OXID 6.2 – 6.5.
 
 ## [7.0.1] - 2026-12-29
 
