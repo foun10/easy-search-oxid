@@ -7,6 +7,7 @@ namespace foun10\EasySearch\Tests\Unit\Engine\Meili;
 use foun10\EasySearch\Core\AttributeConfiguration;
 use foun10\EasySearch\Core\FacetAssembler;
 use foun10\EasySearch\Core\FacetDisplay;
+use foun10\EasySearch\Correction\Normalizer;
 use foun10\EasySearch\Engine\Meili\FilterBuilder;
 use foun10\EasySearch\Engine\Meili\MeiliFacetBuilder;
 use foun10\EasySearch\Engine\Query\FacetFilter;
@@ -89,7 +90,8 @@ class MeiliFacetBuilderTest extends TestCase
             new TestableMeiliConfiguration(),
             new FilterBuilder(),
             $attributeConfiguration,
-            $assembler
+            $assembler,
+            new Normalizer()
         );
     }
 
@@ -130,6 +132,13 @@ class MeiliFacetBuilderTest extends TestCase
     // ---------------------------------------------------------------
     // which searches are made
     // ---------------------------------------------------------------
+
+    public function testTheTermIsSentTheWayTheIndexHoldsIt(): void
+    {
+        $this->builder->build(new SearchQuery('Grün', 1, 0));
+
+        $this->assertSame('gruen', $this->searchPayloads()[0]['q']);
+    }
 
     public function testAShopWithoutFacetsAsksNothing(): void
     {
