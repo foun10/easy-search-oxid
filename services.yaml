@@ -154,6 +154,9 @@ services:
     class: foun10\EasySearch\Index\MySql\IndexTables
     public: true
 
+  foun10\EasySearch\Index\Meili\MeiliDictionarySource:
+    class: foun10\EasySearch\Index\Meili\MeiliDictionarySource
+
   foun10\EasySearch\Index\MySql\MySqlIndexWriter:
     class: foun10\EasySearch\Index\MySql\MySqlIndexWriter
 
@@ -194,6 +197,15 @@ services:
 
   foun10\EasySearch\Meili\MeiliClient:
     class: foun10\EasySearch\Meili\MeiliClient
+    public: true
+
+  # public: both are used by admin screens, which oxNew builds.
+  foun10\EasySearch\Meili\MeiliIndexStatus:
+    class: foun10\EasySearch\Meili\MeiliIndexStatus
+    public: true
+
+  foun10\EasySearch\Meili\SynonymPublisher:
+    class: foun10\EasySearch\Meili\SynonymPublisher
     public: true
 
   foun10\EasySearch\Meili\IndexSchema:

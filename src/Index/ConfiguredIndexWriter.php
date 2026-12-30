@@ -12,7 +12,7 @@ namespace foun10\EasySearch\Index;
  * rebuild is exactly the moment where "fill the other one too" is a legitimate
  * thing to want.
  */
-class ConfiguredIndexWriter implements IndexWriterInterface
+class ConfiguredIndexWriter implements IndexWriterInterface, CompletenessCheckInterface
 {
     protected ?IndexWriterInterface $writer = null;
 
@@ -39,6 +39,15 @@ class ConfiguredIndexWriter implements IndexWriterInterface
     public function write(array $documents): void
     {
         $this->resolve()->write($documents);
+    }
+
+    public function expectDocuments(int $count): void
+    {
+        $writer = $this->resolve();
+
+        if ($writer instanceof CompletenessCheckInterface) {
+            $writer->expectDocuments($count);
+        }
     }
 
     public function commit(): void
