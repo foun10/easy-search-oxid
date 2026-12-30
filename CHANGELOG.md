@@ -7,6 +7,15 @@ All notable changes to this module are documented here. The format follows
 The major version tracks the OXID line this module targets, not a generation of the module:
 `6.x` on the `b-6.x` branch is for OXID 6, `7.x` on `b-7.x` for OXID 7.
 
+## [6.1.0] - unreleased
+
+### Added
+
+- **The "Search terms" of a product are searched**, as in the shop's own search. They count as much
+  as the title, and a variant is also found by the terms of its parent. They are not used for
+  suggestions or typo correction, because misspellings are often entered there on purpose.
+  **Run `foun10:easysearch:reindex` once after the update.**
+
 ## [6.0.3] - 2026-12-30
 
 The number follows 7.0.3 of the OXID 7 line, which has the same fix. There is no 6.0.2.

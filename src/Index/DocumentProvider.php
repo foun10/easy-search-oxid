@@ -218,6 +218,8 @@ class DocumentProvider
             $row['OXARTNUM'] ?? '',
             $row['OXEAN'] ?? '',
             $row['OXMPN'] ?? '',
+            // Last, so that these are what the length limit cuts off.
+            $row['OXSEARCHKEYS'] ?? '',
         ]));
 
         $searchText = $this->normalizer->normalize(implode(' ', [
@@ -529,7 +531,9 @@ class DocumentProvider
         // OXID carries none of them: title, descriptions, manufacturer, EAN and
         // MPN all live on the parent row and the shop's Article model resolves
         // them at runtime. Reading the variant row alone indexes a product
-        // without its own name - see indexedFromTheParent() below.
+        // without its own name - see indexedFromTheParent() below. The search
+        // terms are the exception: a variant with terms of its own is still
+        // found by the ones of its parent.
         $inherited = static fn (string $column): string =>
             sprintf('COALESCE(NULLIF(a.%1$s, \'\'), p.%1$s, \'\') AS %1$s', $column);
 
@@ -545,6 +549,7 @@ class DocumentProvider
                 " . $inherited('OXEAN') . ",
                 " . $inherited('OXMPN') . ",
                 " . $inherited('OXSHORTDESC') . ",
+                CONCAT_WS(' ', a.OXSEARCHKEYS, p.OXSEARCHKEYS) AS OXSEARCHKEYS,
                 a.OXACTIVE,
                 a.OXSOLDAMOUNT,
                 a.OXINSERT,
