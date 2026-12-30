@@ -53,6 +53,12 @@
         </div>
     </form>
 
+    [{if $status.error}]
+        <p class="foun10-admin__note">
+            <strong>[{oxmultilang ident="FOUN10_EASYSEARCH_INDEX_UNREACHABLE"}]</strong> [{$status.error|escape:"html"}]
+        </p>
+    [{/if}]
+
     <table class="foun10-rules foun10-status">
         <thead>
             <tr>
@@ -67,13 +73,13 @@
                 [{* The count carries the timestamp underneath: a scope that was
                     never built has no timestamp to show, and "0" is the answer. *}]
                 <td>
-                    <span class="foun10-status__count">[{$status.documents}]</span>
-                    <span class="foun10-status__when">[{$status.documentsAt|default:$never}]</span>
+                    <span class="foun10-status__count">[{if $status.error}]?[{else}][{$status.documents}][{/if}]</span>
+                    <span class="foun10-status__when">[{if !$status.error}][{$status.documentsAt|default:$never}][{/if}]</span>
                 </td>
 
                 <td>
-                    <span class="foun10-status__count">[{$status.categories}]</span>
-                    <span class="foun10-status__when">[{$status.categoriesAt|default:$never}]</span>
+                    <span class="foun10-status__count">[{if $status.error}]?[{else}][{$status.categories}][{/if}]</span>
+                    <span class="foun10-status__when">[{if !$status.error}][{$status.categoriesAt|default:$never}][{/if}]</span>
                 </td>
 
                 <td>

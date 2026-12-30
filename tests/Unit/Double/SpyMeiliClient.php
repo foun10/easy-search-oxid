@@ -47,6 +47,16 @@ class SpyMeiliClient extends MeiliClient
         return $this->record('POST', $path, $payload, $query);
     }
 
+    public function search(string $path, array $payload): array
+    {
+        return $this->record('POST', $path, $payload, []);
+    }
+
+    public function probe(string $path, array $query = []): array
+    {
+        return $this->record('GET', $path, null, $query);
+    }
+
     public function put(string $path, ?array $payload = null, array $query = []): array
     {
         return $this->record('PUT', $path, $payload, $query);

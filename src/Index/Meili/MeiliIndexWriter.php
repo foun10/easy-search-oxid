@@ -6,6 +6,7 @@ namespace foun10\EasySearch\Index\Meili;
 use foun10\EasySearch\Core\AttributeConfiguration;
 use foun10\EasySearch\Core\DatabaseHelper;
 use foun10\EasySearch\Core\SynonymConfiguration;
+use foun10\EasySearch\Index\CompletenessCheckInterface;
 use foun10\EasySearch\Index\IndexDocument;
 use foun10\EasySearch\Index\IndexWriterInterface;
 use foun10\EasySearch\Index\RebuildResult;
@@ -21,21 +22,17 @@ use Throwable;
 /**
  * Writes index documents into Meilisearch.
  *
- * The same two strategies as the MySql writer, expressed in what a document
- * store has instead of tables:
- *
- *  - Full rebuild: fill a shadow index per scope and swap the names in one
- *    /swap-indexes call. Search traffic keeps hitting the old index until that
- *    moment - the document-store counterpart of RENAME TABLE.
- *  - Scoped rebuild: clear that scope's index and refill it, because a swap
- *    would leave the scopes that were not rebuilt pointing at nothing.
+ * Every rebuild fills a shadow index per scope and swaps the names in one
+ * /swap-indexes call. Search traffic keeps hitting the old index until that
+ * moment - the document-store counterpart of RENAME TABLE. A scope has an index
+ * of its own, so this works for a single shop and language as well.
  *
  * Writes are enqueued and not waited for. Meilisearch applies them in a single
  * ordered task queue, so waiting after every batch would serialise the whole
  * rebuild against the indexer; commit() waits once, for the last task, which
  * implies every earlier one.
  */
-class MeiliIndexWriter implements IndexWriterInterface
+class MeiliIndexWriter implements IndexWriterInterface, CompletenessCheckInterface
 {
     /**
      * Documents per partial-update request during a category rebuild. Larger
@@ -50,19 +47,26 @@ class MeiliIndexWriter implements IndexWriterInterface
     protected const DOCUMENT_READ_BATCH_SIZE = 5000;
 
     /**
-     * Share of the live assignments the source has to still hold for a category
-     * rebuild to publish - the ERP import guard, same rule and same reasoning
-     * as MySqlIndexWriter::MIN_RETAINED_RATIO.
+     * Share of what is live that a rebuild has to still hold to be published -
+     * the ERP import guard, same rule and same reasoning as
+     * MySqlIndexWriter::MIN_RETAINED_RATIO. Applies to the category assignments,
+     * and to the products of a rebuild in the admin.
      */
     protected const MIN_RETAINED_RATIO = 0.5;
 
     protected bool $started = false;
-    protected bool $swapMode = false;
 
     /**
-     * @var array<int, array{shopId: int, langId: int}>
+     * A rebuild that spans several web requests, see resume().
      */
-    protected array $scopes = [];
+    protected bool $isAdminRun = false;
+
+    protected string $shadowSuffix = MeiliConfiguration::SUFFIX_SHADOW;
+
+    /**
+     * What expectDocuments() announced.
+     */
+    protected int $expectedDocuments = 0;
 
     /**
      * Scopes this run has written to, keyed "shopId_langId" - what commit()
@@ -111,14 +115,10 @@ class MeiliIndexWriter implements IndexWriterInterface
             throw new RuntimeException('Index write run already started');
         }
 
-        $this->scopes = $scopes;
-        $this->swapMode = $scopes === [];
+        $this->reset();
         $this->started = true;
-        $this->touchedScopes = [];
-        $this->preparedIndexes = [];
-        $this->lastTaskUid = 0;
 
-        if ($this->swapMode) {
+        if ($scopes === []) {
             // A run that died before its swap leaves shadow indexes behind, and
             // refilling one that already holds documents would mix two
             // catalogues.
@@ -128,37 +128,48 @@ class MeiliIndexWriter implements IndexWriterInterface
         }
 
         foreach ($scopes as $scope) {
-            $this->clearScope($scope['shopId'], $scope['langId']);
+            $this->touch($scope['shopId'], $scope['langId']);
+            $this->deleteExistingIndex($this->getShadowUid($scope['shopId'], $scope['langId']));
         }
-    }
-
-    public function resume(array $scopes = []): void
-    {
-        // Nothing to reattach to: the shadow indexes an earlier request created
-        // are sitting in Meilisearch under a name this object can derive again.
-        $this->scopes = $scopes;
-        $this->swapMode = $scopes === [];
-        $this->started = true;
     }
 
     /**
-     * One index holds exactly one scope, so clearing a scope is clearing its
-     * index - a single task rather than a delete that has to be paged through.
-     * The caller's loop ends on the second call, when the index reports empty.
+     * Rejoins a rebuild the admin runs in several requests.
+     *
+     * The scopes are registered right away: the last request may have no
+     * documents left to write and still has to publish what the others wrote.
+     */
+    public function resume(array $scopes = []): void
+    {
+        $this->reset();
+        $this->started = true;
+        $this->isAdminRun = true;
+        $this->shadowSuffix = MeiliConfiguration::SUFFIX_ADMIN_SHADOW;
+
+        foreach ($scopes as $scope) {
+            $this->touch($scope['shopId'], $scope['langId']);
+        }
+    }
+
+    /**
+     * Prepares a rebuild in the admin.
+     *
+     * The live index stays as it is until the new one replaces it. What has to
+     * go is the shadow index of a rebuild somebody did not finish, and that is
+     * a single task, so the caller's loop ends with the first call.
      */
     public function clearScopeBatch(int $shopId, int $langId, int $limit): int
     {
-        $uid = $this->configuration->getIndexUid($shopId, $langId);
-        $documents = $this->countDocuments($uid);
+        $this->deleteExistingIndex(
+            $this->configuration->getShadowIndexUid($shopId, $langId, MeiliConfiguration::SUFFIX_ADMIN_SHADOW)
+        );
 
-        if ($documents === 0) {
-            return 0;
-        }
+        return 0;
+    }
 
-        $this->clearScope($shopId, $langId);
-        $this->waitForPendingTasks();
-
-        return $documents;
+    public function expectDocuments(int $count): void
+    {
+        $this->expectedDocuments = $count;
     }
 
     public function write(array $documents): void
@@ -184,23 +195,30 @@ class MeiliIndexWriter implements IndexWriterInterface
 
         $this->waitForPendingTasks();
 
-        if ($this->swapMode) {
-            $this->swapIndexes();
+        // Creates the shadow index of a scope without a single product, so its
+        // live index ends up empty as well.
+        foreach ($this->touchedScopes as $scope) {
+            $this->prepareIndex(
+                $this->getShadowUid($scope['shopId'], $scope['langId']),
+                $scope['shopId'],
+                $scope['langId']
+            );
         }
 
+        if ($this->isAdminRun) {
+            $this->assertComplete();
+        }
+
+        $this->swapIndexes();
         $this->reset();
     }
 
     public function rollback(): void
     {
-        if ($this->swapMode) {
-            foreach ($this->touchedScopes as $scope) {
-                $this->deleteIndex($this->configuration->getShadowIndexUid($scope['shopId'], $scope['langId']));
-            }
+        foreach ($this->touchedScopes as $scope) {
+            $this->deleteIndex($this->getShadowUid($scope['shopId'], $scope['langId']));
         }
 
-        // A scoped run cannot be rolled back - that scope's index was cleared
-        // before the first batch. Re-running the command repairs it.
         $this->reset();
     }
 
@@ -407,11 +425,9 @@ class MeiliIndexWriter implements IndexWriterInterface
      */
     protected function writeScope(int $shopId, int $langId, array $documents): void
     {
-        $uid = $this->swapMode
-            ? $this->configuration->getShadowIndexUid($shopId, $langId)
-            : $this->configuration->getIndexUid($shopId, $langId);
+        $uid = $this->getShadowUid($shopId, $langId);
 
-        $this->touchedScopes[$shopId . '_' . $langId] = ['shopId' => $shopId, 'langId' => $langId];
+        $this->touch($shopId, $langId);
         $this->prepareIndex($uid, $shopId, $langId);
 
         $payload = [];
@@ -529,22 +545,93 @@ class MeiliIndexWriter implements IndexWriterInterface
         return $normalized;
     }
 
+    /**
+     * Asks first instead of relying on the error: Meilisearch accepts the
+     * request for an index that exists and fails its task later. That task was
+     * the last one before the swap, so every rebuild after the first ended with
+     * an error.
+     */
     protected function createIndex(string $uid): void
     {
-        try {
-            $task = $this->client->post('/indexes', [
-                'uid' => $uid,
-                'primaryKey' => IndexSchema::PRIMARY_KEY,
-            ]);
+        if ($this->indexExists($uid)) {
+            return;
+        }
 
-            $this->rememberTask($task);
-        } catch (MeiliException $exception) {
-            // Creating an index that exists is the normal case on every run
-            // after the first.
-            if ($exception->getErrorCode() !== 'index_already_exists') {
-                throw $exception;
+        $this->rememberTask($this->client->post('/indexes', [
+            'uid' => $uid,
+            'primaryKey' => IndexSchema::PRIMARY_KEY,
+        ]));
+    }
+
+    /**
+     * Refuses to publish a rebuild in the admin that is not complete.
+     *
+     * Two windows share one shadow index, and starting the second rebuild
+     * removes what the first one has written. The first then ends with a part
+     * of the catalogue. The count finds that, and also a batch Meilisearch
+     * rejected. The comparison with the live index finds a catalogue that was
+     * read in the middle of an import.
+     *
+     * Not applied on the console, where a real clean-out of the catalogue would
+     * block the cron job for good.
+     */
+    protected function assertComplete(): void
+    {
+        foreach ($this->touchedScopes as $scope) {
+            $shadowUid = $this->getShadowUid($scope['shopId'], $scope['langId']);
+
+            // Earlier requests wrote most of it, and their tasks may still be
+            // in the queue.
+            $this->waitForIndex($shadowUid);
+
+            $rebuilt = $this->countDocuments($shadowUid);
+            $live = $this->countDocuments($this->configuration->getIndexUid($scope['shopId'], $scope['langId']));
+
+            if ($rebuilt < $this->expectedDocuments) {
+                throw new RuntimeException(sprintf(
+                    'The rebuilt index holds %d of %d products and was not put live. '
+                    . 'Is another rebuild running? Start it again.',
+                    $rebuilt,
+                    $this->expectedDocuments
+                ));
+            }
+
+            if ($this->isImplausible($rebuilt, $live)) {
+                throw new RuntimeException(sprintf(
+                    'The rebuilt index holds only %d products instead of %d and was not put live. '
+                    . 'If that is right, run foun10:easysearch:reindex on the console.',
+                    $rebuilt,
+                    $live
+                ));
             }
         }
+    }
+
+    protected function waitForIndex(string $uid): void
+    {
+        $this->waitForPendingTasks();
+
+        // Newest first, and the queue is worked in order.
+        $response = $this->client->get('/tasks', [
+            'indexUids' => $uid,
+            'statuses' => 'enqueued,processing',
+            'limit' => 1,
+        ]);
+        $taskUid = $response['results'][0]['uid'] ?? null;
+
+        if ($taskUid !== null) {
+            $this->client->waitForTask((int) $taskUid);
+        }
+    }
+
+    protected function getShadowUid(int $shopId, int $langId): string
+    {
+        return $this->configuration->getShadowIndexUid($shopId, $langId, $this->shadowSuffix);
+    }
+
+    protected function touch(int $shopId, int $langId): void
+    {
+        $this->touchedScopes[$shopId . '_' . $langId] = ['shopId' => $shopId, 'langId' => $langId];
     }
 
     /**
@@ -564,7 +651,7 @@ class MeiliIndexWriter implements IndexWriterInterface
 
         foreach ($this->touchedScopes as $scope) {
             $liveUid = $this->configuration->getIndexUid($scope['shopId'], $scope['langId']);
-            $shadowUid = $this->configuration->getShadowIndexUid($scope['shopId'], $scope['langId']);
+            $shadowUid = $this->getShadowUid($scope['shopId'], $scope['langId']);
 
             // A swap needs both sides to exist. On the very first rebuild the
             // live index does not, so it is created empty and swapped into the
@@ -582,18 +669,6 @@ class MeiliIndexWriter implements IndexWriterInterface
         foreach ($shadowUids as $shadowUid) {
             $this->deleteIndex($shadowUid);
         }
-    }
-
-    protected function clearScope(int $shopId, int $langId): void
-    {
-        $uid = $this->configuration->getIndexUid($shopId, $langId);
-
-        if (!$this->indexExists($uid)) {
-            return;
-        }
-
-        $task = $this->client->delete('/indexes/' . $uid . '/documents');
-        $this->rememberTask($task);
     }
 
     /**
@@ -643,22 +718,52 @@ class MeiliIndexWriter implements IndexWriterInterface
         }
     }
 
+    /**
+     * Unlike deleteIndex() this does not hide a failure: writing into what is
+     * left of an earlier rebuild would mix two catalogues.
+     */
+    protected function deleteExistingIndex(string $uid): void
+    {
+        if (!$this->indexExists($uid)) {
+            return;
+        }
+
+        $task = $this->client->delete('/indexes/' . $uid);
+        $this->client->waitForTask((int) ($task['taskUid'] ?? 0));
+    }
+
+    /**
+     * Only a 404 means that there is no index. A server that did not answer has
+     * not said so.
+     */
     protected function indexExists(string $uid): bool
     {
         try {
             $this->client->get('/indexes/' . $uid);
         } catch (MeiliException $exception) {
+            if (!$exception->isNotFound()) {
+                throw $exception;
+            }
+
             return false;
         }
 
         return true;
     }
 
+    /**
+     * Fails when the server does not answer. Zero would switch off the
+     * comparison that protects the live index.
+     */
     protected function countDocuments(string $uid): int
     {
         try {
             $stats = $this->client->get('/indexes/' . $uid . '/stats');
         } catch (MeiliException $exception) {
+            if (!$exception->isNotFound()) {
+                throw $exception;
+            }
+
             return 0;
         }
 
@@ -710,8 +815,9 @@ class MeiliIndexWriter implements IndexWriterInterface
     protected function reset(): void
     {
         $this->started = false;
-        $this->swapMode = false;
-        $this->scopes = [];
+        $this->isAdminRun = false;
+        $this->shadowSuffix = MeiliConfiguration::SUFFIX_SHADOW;
+        $this->expectedDocuments = 0;
         $this->touchedScopes = [];
         $this->preparedIndexes = [];
         $this->lastTaskUid = 0;

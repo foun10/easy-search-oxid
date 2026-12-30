@@ -56,7 +56,7 @@ $aModule = [
         'en' => 'A product search of its own: typo tolerance, facet filters and suggest',
     ],
     'thumbnail' => 'out/src/img/foun10.png',
-    'version' => '6.0.0',
+    'version' => '6.0.1',
     'author' => 'foun10 GmbH',
     'email' => 'info@foun10.de',
     'extend' => [

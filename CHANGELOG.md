@@ -7,6 +7,28 @@ All notable changes to this module are documented here. The format follows
 The major version tracks the OXID line this module targets, not a generation of the module:
 `6.x` on the `b-6.x` branch is for OXID 6, `7.x` on `b-7.x` for OXID 7.
 
+## [6.0.1] - 2026-12-30
+
+Fixes for shops that run on Meilisearch.
+
+### Fixed
+
+- **A rebuild no longer empties the shop.** A rebuild in the admin, and one on the console for a
+  single shop or language, deleted the live index first. Until it was full again the search had
+  no products, or not all of them. Now a second index is filled and swapped in when it is
+  complete. The admin refuses to publish an index with missing documents, or with less than half
+  of what is live.
+- **Every rebuild after the first ended with an error**, because the module tried to create an
+  index that already existed.
+- **One failed connection no longer ends a rebuild.** Requests are repeated where that is safe, and
+  share one connection. A customer's search is still tried only once, and now gives up after five
+  seconds instead of 120.
+- **The index page shows the state of the index on Meilisearch.** It counted the MySQL tables and
+  showed "0, never built". When Meilisearch does not answer, it says so.
+- **Suggestions no longer stay empty** in a shop that never built the MySQL index. The dictionary is
+  read from Meilisearch there.
+- **Saved synonyms work right away**, as the page says. They waited for the next rebuild.
+
 ## [6.0.0] - 2026-12-29
 
 First release for OXID 6.2 – 6.5, with the features of 7.0.0 for OXID 7: search with typo tolerance,

@@ -100,7 +100,7 @@ class MeiliSearchEngine implements SearchEngineInterface
         // representative variant only - see MeiliFacetBuilder.
 
         try {
-            $response = $this->client->post($this->getSearchPath($query), $parameters);
+            $response = $this->client->search($this->getSearchPath($query), $parameters);
         } catch (MeiliException $exception) {
             $this->logFailure($exception);
 
@@ -144,7 +144,7 @@ class MeiliSearchEngine implements SearchEngineInterface
         $totalCount = 0;
 
         try {
-            $response = $this->client->post($this->getSearchPath($searchQuery), [
+            $response = $this->client->search($this->getSearchPath($searchQuery), [
                 'q' => $term,
                 'filter' => $this->filterBuilder->build($searchQuery),
                 'page' => 1,
@@ -192,7 +192,7 @@ class MeiliSearchEngine implements SearchEngineInterface
         }
 
         try {
-            $stats = $this->client->get('/indexes/' . $uid . '/stats');
+            $stats = $this->client->probe('/indexes/' . $uid . '/stats');
         } catch (MeiliException $exception) {
             // No index yet, or no Meilisearch at all - the caller falls back
             // to the shop's stock search.

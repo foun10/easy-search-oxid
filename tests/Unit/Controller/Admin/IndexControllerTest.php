@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace foun10\EasySearch\Tests\Unit\Controller\Admin;
 
+use foun10\EasySearch\Core\ModuleSettings;
 use foun10\EasySearch\Core\ShopLanguages;
 use foun10\EasySearch\Index\DictionaryBuilder;
 use foun10\EasySearch\Index\MySql\IndexTables;
+use foun10\EasySearch\Meili\MeiliIndexStatus;
 use foun10\EasySearch\Tests\Unit\Double\TestableIndexController;
 use foun10\EasySearch\Tests\Unit\Double\TestableIndexTables;
 use PHPUnit\Framework\TestCase;
@@ -37,8 +39,13 @@ class IndexControllerTest extends TestCase
     /** @var array<int, array<int, array{id: int, abbr: string, name: string}>> Keyed by shop id */
     private array $languages = [1 => [['id' => 0, 'abbr' => 'de', 'name' => 'Deutsch']]];
 
+    private string $engine = ModuleSettings::ENGINE_MYSQL;
+
     protected function setUp(): void
     {
+        $settings = $this->createMock(ModuleSettings::class);
+        $settings->method('getEngine')->willReturnCallback(fn (): string => $this->engine);
+
         $shopLanguages = $this->createMock(ShopLanguages::class);
         $shopLanguages->method('getActive')->willReturnCallback(
             fn (?int $shopId = null): array => $this->languages[$shopId] ?? []
@@ -47,6 +54,7 @@ class IndexControllerTest extends TestCase
         $this->controller = new TestableIndexController();
         $this->controller->services = [
             ShopLanguages::class => $shopLanguages,
+            ModuleSettings::class => $settings,
             IndexTables::class => new TestableIndexTables(),
         ];
     }
@@ -62,6 +70,31 @@ class IndexControllerTest extends TestCase
     // ---------------------------------------------------------------
     // what the status table says
     // ---------------------------------------------------------------
+
+    /**
+     * The MySQL tables say nothing about an index on Meilisearch. The screen
+     * showed "0, never built" for a shop with a complete one.
+     */
+    public function testOnMeilisearchTheStatusComesFromMeilisearch(): void
+    {
+        $this->engine = ModuleSettings::ENGINE_MEILISEARCH;
+        $this->controller->counts = [self::INDEX => 5, self::DICTIONARY => 302];
+
+        $meili = $this->createMock(MeiliIndexStatus::class);
+        $meili->expects($this->once())->method('get')->with(1, 0)->willReturn([
+            'documents' => 338, 'documentsAt' => '2026-12-30 10:00:00',
+            'categories' => 0, 'categoriesAt' => '', 'error' => '',
+        ]);
+        $this->controller->services[MeiliIndexStatus::class] = $meili;
+
+        $status = $this->controller->getIndexStatus();
+
+        $this->assertSame(338, $status['documents']);
+        $this->assertSame('formatted:2026-12-30 10:00:00', $status['documentsAt']);
+        $this->assertSame('', $status['categoriesAt'], 'no date to format');
+        $this->assertSame(302, $status['terms'], 'the dictionary is in the database either way');
+        $this->assertSame([], $this->controller->queriesAgainst(self::INDEX));
+    }
 
     public function testTheStatusCountsEachPartOfTheIndexSeparately(): void
     {

@@ -66,6 +66,7 @@ $aLang = [
     'FOUN10_EASYSEARCH_SYNONYM_ACTIVE' => 'Active',
     'FOUN10_EASYSEARCH_SYNONYM_REMOVE' => 'Remove row',
     'FOUN10_EASYSEARCH_SYNONYM_ADD' => 'Add row',
+    'FOUN10_EASYSEARCH_SYNONYM_UNPUBLISHED' => 'Meilisearch did not take the rules. They are saved, and take effect when you save again or with the next rebuild of the products.',
     'FOUN10_EASYSEARCH_SYNONYM_NO_REINDEX' => 'Synonyms take effect immediately - no reindex needed.',
     'FOUN10_EASYSEARCH_SYNONYM_UNSAVED' => 'There are unsaved changes. They are lost when you switch the language. Switch anyway?',
 
@@ -76,6 +77,7 @@ $aLang = [
     'FOUN10_EASYSEARCH_INDEX_DOCUMENTS' => 'Products in the index',
     'FOUN10_EASYSEARCH_INDEX_CATEGORIES' => 'Category assignments',
     'FOUN10_EASYSEARCH_INDEX_TERMS' => 'Dictionary terms',
+    'FOUN10_EASYSEARCH_INDEX_UNREACHABLE' => 'Meilisearch does not answer, the state of the index is unknown.',
     'FOUN10_EASYSEARCH_INDEX_NEVER' => 'never built',
     'FOUN10_EASYSEARCH_INDEX_RUN_CATEGORIES' => 'Rebuild categories',
     'FOUN10_EASYSEARCH_INDEX_RUN_DICTIONARY' => 'Rebuild dictionary',

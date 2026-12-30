@@ -4,9 +4,11 @@ declare(strict_types=1);
 namespace foun10\EasySearch\Controller\Admin;
 
 use foun10\EasySearch\Core\DatabaseHelper;
+use foun10\EasySearch\Core\ModuleSettings;
 use foun10\EasySearch\Core\ShopLanguages;
 use foun10\EasySearch\Index\DictionaryBuilder;
 use foun10\EasySearch\Index\MySql\IndexTables;
+use foun10\EasySearch\Meili\MeiliIndexStatus;
 use OxidEsales\Eshop\Application\Controller\Admin\AdminController;
 use OxidEsales\Eshop\Core\Registry;
 use Throwable;
@@ -62,17 +64,31 @@ class IndexController extends AdminController
     {
         $shopId = $this->getEditShopId();
         $langId = $this->getEditLanguageId();
+        $terms = [
+            'terms' => $this->count(DictionaryBuilder::TABLE, $shopId, $langId),
+            'termsAt' => $this->lastWrite(DictionaryBuilder::TABLE, $shopId, $langId),
+        ];
+
+        if ($this->getService(ModuleSettings::class)->getEngine() === ModuleSettings::ENGINE_MEILISEARCH) {
+            $status = $this->getService(MeiliIndexStatus::class)->get($shopId, $langId);
+
+            foreach (['documentsAt', 'categoriesAt'] as $field) {
+                $status[$field] = $status[$field] === '' ? '' : $this->formatDate($status[$field]);
+            }
+
+            return ['langId' => $langId] + $status + $terms;
+        }
+
         $tables = $this->getService(IndexTables::class);
 
         return [
             'langId' => $langId,
+            'error' => '',
             'documents' => $this->count($tables->index($shopId), $shopId, $langId),
             'documentsAt' => $this->lastWrite($tables->index($shopId), $shopId, $langId),
             'categories' => $this->count($tables->category($shopId), $shopId, $langId),
             'categoriesAt' => $this->lastWrite($tables->category($shopId), $shopId, $langId),
-            'terms' => $this->count(DictionaryBuilder::TABLE, $shopId, $langId),
-            'termsAt' => $this->lastWrite(DictionaryBuilder::TABLE, $shopId, $langId),
-        ];
+        ] + $terms;
     }
 
     /**
