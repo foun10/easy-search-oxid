@@ -7,7 +7,7 @@ All notable changes to this module are documented here. The format follows
 The major version tracks the OXID line this module targets, not a generation of the module:
 `6.x` on the `b-6.x` branch is for OXID 6, `7.x` on `b-7.x` for OXID 7.
 
-## [6.1.0] - unreleased
+## [6.1.0] - 2026-12-30
 
 ### Added
 
@@ -15,6 +15,12 @@ The major version tracks the OXID line this module targets, not a generation of 
   as the title, and a variant is also found by the terms of its parent. They are not used for
   suggestions or typo correction, because misspellings are often entered there on purpose.
   **Run `foun10:easysearch:reindex` once after the update.**
+
+### Fixed
+
+- **Umlauts and accents in searches and synonyms on Meilisearch.** The index holds "gruen", but
+  searches and synonym rules were sent as typed. Searching for "grün" found nothing, and a rule
+  with "Bälle" never matched. MySQL was not affected.
 
 ## [6.0.3] - 2026-12-30
 

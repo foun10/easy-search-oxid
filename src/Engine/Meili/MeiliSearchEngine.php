@@ -81,7 +81,8 @@ class MeiliSearchEngine implements SearchEngineInterface
         $start = microtime(true);
 
         $parameters = [
-            'q' => $query->getTerm(),
+            // The index holds "gruen", so "grün" as typed finds nothing.
+            'q' => $this->normalizer->normalize($query->getTerm()),
             'filter' => $this->filterBuilder->build($query),
             'page' => $this->toPage($query),
             'hitsPerPage' => max(1, $query->getLimit()),
