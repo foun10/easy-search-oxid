@@ -130,6 +130,16 @@ class MeiliSearchEngineTest extends TestCase
     // the request a search makes
     // ---------------------------------------------------------------
 
+    /**
+     * Typo tolerance hides this for long words, but "Grün" found nothing.
+     */
+    public function testTheTermIsSentTheWayTheIndexHoldsIt(): void
+    {
+        $this->engine->search($this->query('Grün'));
+
+        $this->assertSame('gruen', $this->sentParameters()['q']);
+    }
+
     public function testTheSearchGoesToTheIndexOfItsScope(): void
     {
         $this->engine->search($this->query('jacke', 2, 1));

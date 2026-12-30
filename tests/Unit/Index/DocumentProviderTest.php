@@ -115,6 +115,7 @@ class DocumentProviderTest extends TestCase
             'OXEAN' => '',
             'OXMPN' => '',
             'OXSHORTDESC' => '',
+            'OXSEARCHKEYS' => '',
             'OXACTIVE' => 1,
             'OXSOLDAMOUNT' => 0,
             'OXINSERT' => '2024-01-05',
@@ -317,6 +318,21 @@ class DocumentProviderTest extends TestCase
         $this->assertStringContainsString(
             "COALESCE(NULLIF(e.OXLONGDESC, ''), pe.OXLONGDESC, '') AS OXLONGDESC",
             $sql
+        );
+    }
+
+    /**
+     * Falling back would lose the terms of the parent as soon as the variant
+     * has one of its own.
+     */
+    public function testTheSearchTermsOfVariantAndParentAreBothRead(): void
+    {
+        $this->provider->articleBatches = [[$this->articleRow('a-1')]];
+        $this->provider->provideBatch(1, 0, '', 500);
+
+        $this->assertStringContainsString(
+            "CONCAT_WS(' ', a.OXSEARCHKEYS, p.OXSEARCHKEYS) AS OXSEARCHKEYS",
+            $this->provider->queriesAgainst('oxarticles')[0]
         );
     }
 
@@ -963,10 +979,11 @@ class DocumentProviderTest extends TestCase
             'OXARTNUM' => '4711',
             'OXEAN' => '4006381333931',
             'OXMPN' => 'MPN-9',
+            'OXSEARCHKEYS' => 'Bandeau, Tankini',
             'OXSHORTDESC' => 'Kurzbeschreibung',
         ])]);
 
-        $this->assertSame('bikini top marke 40 b 4711 4006381333931 mpn 9', $document->getBoostText());
+        $this->assertSame('bikini top marke 40 b 4711 4006381333931 mpn 9 bandeau tankini', $document->getBoostText());
         $this->assertStringNotContainsString('kurzbeschreibung', $document->getBoostText());
     }
 
