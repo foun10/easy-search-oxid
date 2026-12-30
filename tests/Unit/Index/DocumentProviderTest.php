@@ -981,6 +981,33 @@ class DocumentProviderTest extends TestCase
         $this->assertSame(1024, mb_strlen($document->getBoostText()));
     }
 
+    /**
+     * @dataProvider descriptionProvider
+     */
+    public function testTheWordsOfADescriptionStayWords(string $html, string $expected): void
+    {
+        $document = $this->documentFrom([$this->articleRow('a-1', ['OXTITLE' => 'Top', 'OXLONGDESC' => $html])]);
+
+        $this->assertStringEndsWith(' ' . $expected, ' ' . $document->getSearchText());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public function descriptionProvider(): array
+    {
+        return [
+            'list items' => ['<ul><li>Kapuze</li><li>Innentasche</li></ul>', 'kapuze innentasche'],
+            'line break' => ['Kapuze<br>Innentasche<br/>Kordel', 'kapuze innentasche kordel'],
+            'table cells' => ['<td class="a">Kapuze</td><td>Kordel</td>', 'kapuze kordel'],
+            'umlaut entity' => ['Gr&uuml;n', 'gruen'],
+            'non-breaking space' => ['Kapuze&nbsp;Kordel', 'kapuze kordel'],
+            'formatting inside a word' => ['<b>K</b>apuze <span style="x">Kor</span>del', 'kapuze kordel'],
+            'soft hyphen' => ['Kapu&shy;ze', 'kapuze'],
+            'escaped tag is text' => ['&lt;li&gt;Kapuze', 'li kapuze'],
+        ];
+    }
+
     public function testTheSearchTextAddsEverythingElseWorthMatching(): void
     {
         $this->facetAttributeIds = ['at-color'];
