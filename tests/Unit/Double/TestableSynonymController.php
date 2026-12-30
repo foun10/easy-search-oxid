@@ -65,6 +65,14 @@ class TestableSynonymController extends SynonymController
         return $key;
     }
 
+    /** @var string[] */
+    public array $logged = [];
+
+    protected function logError(string $message): void
+    {
+        $this->logged[] = $message;
+    }
+
     protected function setSessionVariable(string $name, mixed $value): void
     {
         $this->session[$name] = $value;

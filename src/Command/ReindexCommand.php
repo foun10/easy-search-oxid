@@ -25,9 +25,9 @@ use Throwable;
  * Without options it rebuilds every shop and every language, which lets the
  * writer use the shadow table swap - the live index stays fully intact and is
  * replaced in one atomic step at the end. Passing --shop-id or --lang-id
- * narrows the run, and the writer then has to replace those rows in place.
- * That is the slower and less safe path, so prefer the full rebuild for
- * scheduled runs and keep the scoped one for fixing a single shop.
+ * narrows the run. MySQL then has to replace those rows in place, which is the
+ * slower and less safe path, so prefer the full rebuild for scheduled runs and
+ * keep the scoped one for fixing a single shop. Meilisearch swaps either way.
  *
  * Intended to run from cron, and after deployment alongside the existing
  * migration and configuration steps in ci/deploy.sh.
@@ -141,7 +141,7 @@ class ReindexCommand extends Command
         }
 
         if ($input->getOption('dictionary-only')) {
-            $this->buildDictionaries($scopes, $style);
+            $this->buildDictionaries($scopes, $style, $input->getOption('engine'));
 
             return Command::SUCCESS;
         }
@@ -163,7 +163,7 @@ class ReindexCommand extends Command
             count($scopes),
             $batchSize,
             $this->resolveEngineName($input),
-            $isFullRebuild ? 'full rebuild with swap' : 'scoped in-place replace'
+            $isFullRebuild ? 'full rebuild with swap' : 'only this shop or language'
         ));
 
         // Counting every scope first costs one COUNT per scope but is what
@@ -212,7 +212,7 @@ class ReindexCommand extends Command
         }
 
         if (!$input->getOption('skip-dictionary')) {
-            $this->buildDictionaries($scopes, $style);
+            $this->buildDictionaries($scopes, $style, $input->getOption('engine'));
         }
 
         return Command::SUCCESS;
@@ -369,12 +369,12 @@ class ReindexCommand extends Command
     /**
      * @param array<int, array{shopId: int, langId: int}> $scopes
      */
-    protected function buildDictionaries(array $scopes, SymfonyStyle $style): void
+    protected function buildDictionaries(array $scopes, SymfonyStyle $style, ?string $engine): void
     {
         $style->section('Building correction dictionary');
 
         foreach ($scopes as $scope) {
-            $count = $this->dictionaryBuilder->build($scope['shopId'], $scope['langId']);
+            $count = $this->dictionaryBuilder->build($scope['shopId'], $scope['langId'], $engine);
 
             $style->text(sprintf(
                 'Shop %d, language %d: %d terms',

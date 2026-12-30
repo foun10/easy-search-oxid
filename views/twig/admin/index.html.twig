@@ -54,6 +54,12 @@
         </div>
     </form>
 
+    {% if status.error %}
+        <p class="foun10-admin__note">
+            <strong>{{ translate({ ident: "FOUN10_EASYSEARCH_INDEX_UNREACHABLE" }) }}</strong> {{ status.error }}
+        </p>
+    {% endif %}
+
     <table class="foun10-rules foun10-status">
         <thead>
             <tr>
@@ -68,13 +74,13 @@
                 {# The count carries the timestamp underneath: a scope that was
                    never built has no timestamp to show, and "0" is the answer. #}
                 <td>
-                    <span class="foun10-status__count">{{ status.documents }}</span>
-                    <span class="foun10-status__when">{{ status.documentsAt ?: never }}</span>
+                    <span class="foun10-status__count">{{ status.error ? '?' : status.documents }}</span>
+                    <span class="foun10-status__when">{{ status.error ? '' : (status.documentsAt ?: never) }}</span>
                 </td>
 
                 <td>
-                    <span class="foun10-status__count">{{ status.categories }}</span>
-                    <span class="foun10-status__when">{{ status.categoriesAt ?: never }}</span>
+                    <span class="foun10-status__count">{{ status.error ? '?' : status.categories }}</span>
+                    <span class="foun10-status__when">{{ status.error ? '' : (status.categoriesAt ?: never) }}</span>
                 </td>
 
                 <td>

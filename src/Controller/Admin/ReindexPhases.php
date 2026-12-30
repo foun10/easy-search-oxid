@@ -5,6 +5,7 @@ namespace foun10\EasySearch\Controller\Admin;
 
 use foun10\EasySearch\Core\RequestValues;
 use foun10\EasySearch\Core\ShopLanguages;
+use foun10\EasySearch\Index\CompletenessCheckInterface;
 use foun10\EasySearch\Index\DictionaryBuilder;
 use foun10\EasySearch\Index\DocumentProvider;
 use foun10\EasySearch\Index\IndexWriterInterface;
@@ -41,9 +42,9 @@ trait ReindexPhases
      * stateless: no run state to store, none to clean up when somebody closes
      * the tab halfway through.
      *
-     * Only the shop being edited is rebuilt, using the in place path. The swap
-     * path would replace the whole table and take the other shops' rows with
-     * it, and its shadow tables cannot span requests anyway.
+     * Only the shop and language being edited are rebuilt. On MySQL that
+     * happens in place, because all languages share one set of tables. On
+     * Meilisearch it fills a second index and swaps it in at the end.
      */
     public function reindexTick(): void
     {
@@ -69,7 +70,8 @@ trait ReindexPhases
     }
 
     /**
-     * Removes a slice of the scope's existing rows.
+     * Makes room for the new rows: on MySQL a slice of the scope's existing
+     * rows goes, on Meilisearch only the leftovers of an unfinished rebuild.
      *
      * Kept apart from indexing because clearing a scope in one statement
      * measured 21 seconds on a 150k catalogue - past what a web request may
@@ -102,8 +104,8 @@ trait ReindexPhases
         $provider = $this->getService(DocumentProvider::class);
         $writer = $this->getService(IndexWriterInterface::class);
 
-        // The clear phase already emptied the scope, so every tick joins a run
-        // rather than starting one - begin() here would delete it all again.
+        // The clear phase already made room, so every tick joins a run rather
+        // than starting one - begin() here would delete it all again.
         $writer->resume([['shopId' => $shopId, 'langId' => $langId]]);
 
         $batchSize = $this->getRequestedBatchSize($request);
@@ -116,6 +118,10 @@ trait ReindexPhases
         $finished = $written < $batchSize;
 
         if ($finished) {
+            if ($writer instanceof CompletenessCheckInterface) {
+                $writer->expectDocuments($done);
+            }
+
             $writer->commit();
         }
 

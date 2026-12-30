@@ -266,6 +266,12 @@ Needs a Meilisearch service reachable from the shop. Host and key come from the
 environment (`MEILI_HOST`, `MEILI_MASTER_KEY`) with the module settings as a fallback, so
 credentials do not have to live in the shop configuration.
 
+Every rebuild, from the console or the admin, fills a second index and swaps it in when it is
+complete, so the shop keeps its products until then. A rebuild in the admin is not published if
+documents are missing or if it holds less than half of what is live; if the catalogue really
+shrank that much, run `foun10:easysearch:reindex` on the console. Saved synonyms are sent to the
+live index right away.
+
 ## Performance
 
 On Meilisearch this section does not apply — the service holds its own index and answers

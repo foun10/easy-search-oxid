@@ -66,6 +66,7 @@ $aLang = [
     'FOUN10_EASYSEARCH_SYNONYM_ACTIVE' => 'Aktiv',
     'FOUN10_EASYSEARCH_SYNONYM_REMOVE' => 'Zeile entfernen',
     'FOUN10_EASYSEARCH_SYNONYM_ADD' => 'Zeile hinzufügen',
+    'FOUN10_EASYSEARCH_SYNONYM_UNPUBLISHED' => 'Meilisearch hat die Regeln nicht übernommen. Sie sind gespeichert und greifen nach erneutem Speichern oder mit dem nächsten Neuaufbau der Produkte.',
     'FOUN10_EASYSEARCH_SYNONYM_NO_REINDEX' => 'Synonyme greifen sofort - dafür ist kein Reindex nötig.',
     'FOUN10_EASYSEARCH_SYNONYM_UNSAVED' => 'Es gibt ungespeicherte Änderungen. Beim Wechsel der Sprache gehen sie verloren. Trotzdem wechseln?',
 
@@ -76,6 +77,7 @@ $aLang = [
     'FOUN10_EASYSEARCH_INDEX_DOCUMENTS' => 'Produkte im Index',
     'FOUN10_EASYSEARCH_INDEX_CATEGORIES' => 'Kategorie-Zuordnungen',
     'FOUN10_EASYSEARCH_INDEX_TERMS' => 'Wörterbuch-Begriffe',
+    'FOUN10_EASYSEARCH_INDEX_UNREACHABLE' => 'Meilisearch antwortet nicht, der Stand des Index ist unbekannt.',
     'FOUN10_EASYSEARCH_INDEX_NEVER' => 'noch nie aufgebaut',
     'FOUN10_EASYSEARCH_INDEX_RUN_CATEGORIES' => 'Kategorien neu aufbauen',
     'FOUN10_EASYSEARCH_INDEX_RUN_DICTIONARY' => 'Wörterbuch neu aufbauen',

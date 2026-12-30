@@ -38,6 +38,12 @@
         </p>
     {% endif %}
 
+    {% if oView.isUnpublished() %}
+        <p class="foun10-admin__note">
+            <strong>{{ translate({ ident: "FOUN10_EASYSEARCH_SYNONYM_UNPUBLISHED" }) }}</strong>
+        </p>
+    {% endif %}
+
     <form name="myedit" id="foun10SynonymForm" method="post" action="{{ oViewConf.getSelfLink()|raw }}">
         {{ oViewConf.getHiddenSid()|raw }}
         <input type="hidden" name="cl" value="foun10easysearchsynonyms">

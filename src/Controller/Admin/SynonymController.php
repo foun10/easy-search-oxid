@@ -4,8 +4,11 @@ declare(strict_types=1);
 namespace foun10\EasySearch\Controller\Admin;
 
 use foun10\EasySearch\Core\RequestValues;
+use foun10\EasySearch\Core\ModuleSettings;
 use foun10\EasySearch\Core\ShopLanguages;
 use foun10\EasySearch\Core\SynonymConfiguration;
+use foun10\EasySearch\Meili\MeiliException;
+use foun10\EasySearch\Meili\SynonymPublisher;
 use foun10\EasySearch\Synonym\SynonymRule;
 use OxidEsales\Eshop\Application\Controller\Admin\AdminController;
 use OxidEsales\Eshop\Core\Registry;
@@ -19,8 +22,9 @@ use OxidEsales\EshopCommunity\Internal\Container\ContainerFactory;
  * so the screen edits one language at a time rather than pretending the rules
  * are global.
  *
- * No reindex is needed after saving. Synonyms are applied when a query is
- * built, not written into the index, so a rule takes effect on the next search.
+ * No reindex is needed after saving. The MySQL engine applies the rules when it
+ * builds a query, and for Meilisearch they are written into the settings of the
+ * index right away.
  */
 class SynonymController extends AdminController
 {
@@ -40,6 +44,11 @@ class SynonymController extends AdminController
     protected const SESSION_SAVED = 'foun10EasySearchSynonymSaved';
 
     /**
+     * Set when Meilisearch did not take the saved rules.
+     */
+    protected const SESSION_UNPUBLISHED = 'foun10EasySearchSynonymUnpublished';
+
+    /**
      * Saves the rules of the language currently shown.
      *
      * Only that language is touched: the screen submits one language's list and
@@ -57,6 +66,41 @@ class SynonymController extends AdminController
         );
 
         $this->setSessionVariable(self::SESSION_SAVED, $stored);
+        $this->publish($this->getEditShopId(), $langId);
+    }
+
+    /**
+     * The rules are stored at this point. When Meilisearch does not take them,
+     * they still arrive with the next rebuild, so that is a note on the screen
+     * and not a failed save.
+     */
+    protected function publish(int $shopId, int $langId): void
+    {
+        if ($this->getService(ModuleSettings::class)->getEngine() !== ModuleSettings::ENGINE_MEILISEARCH) {
+            return;
+        }
+
+        try {
+            $this->getService(SynonymPublisher::class)->publish($shopId, $langId);
+        } catch (MeiliException $exception) {
+            $this->logError('foun10EasySearch: synonyms not published - ' . $exception->getMessage());
+            $this->setSessionVariable(self::SESSION_UNPUBLISHED, true);
+        }
+    }
+
+    /**
+     * Whether the last save did not reach Meilisearch. Read once, as
+     * getSavedCount().
+     */
+    public function isUnpublished(): bool
+    {
+        if ($this->getSessionVariable(self::SESSION_UNPUBLISHED) === null) {
+            return false;
+        }
+
+        $this->deleteSessionVariable(self::SESSION_UNPUBLISHED);
+
+        return true;
     }
 
     /**
@@ -293,6 +337,11 @@ class SynonymController extends AdminController
     protected function translate(string $key): string
     {
         return (string) Registry::getLang()->translateString($key);
+    }
+
+    protected function logError(string $message): void
+    {
+        Registry::getLogger()->error($message);
     }
 
     protected function setSessionVariable(string $name, mixed $value): void

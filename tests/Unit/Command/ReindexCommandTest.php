@@ -288,7 +288,7 @@ class ReindexCommandTest extends TestCase
             [['shopId' => 2, 'langId' => 0], ['shopId' => 2, 'langId' => 1]],
             $this->writer->beganWith
         );
-        $this->assertStringContainsString('scoped in-place replace', $this->display());
+        $this->assertStringContainsString('only this shop or language', $this->display());
     }
 
     public function testNamingOnlyALanguageIsAlsoAScopedRun(): void
