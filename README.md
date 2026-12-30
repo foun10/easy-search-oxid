@@ -255,8 +255,8 @@ foun10\EasySearch\Engine\SearchEngineInterface:
 ### MySQL / MariaDB
 
 Matching is `MATCH … AGAINST` in boolean mode over the indexed text, with a separately
-weighted boost column for title, brand and article number so exact title matches stay on
-top. A full rebuild loads into shadow tables and swaps them in with one atomic
+weighted boost column for title, brand, article number and search terms so exact title
+matches stay on top. A full rebuild loads into shadow tables and swaps them in with one atomic
 `RENAME TABLE`; fulltext indexes are dropped while bulk loading and added back before the
 swap, which is roughly an order of magnitude faster than loading into a live index.
 
