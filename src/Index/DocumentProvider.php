@@ -212,7 +212,7 @@ class DocumentProvider
             implode(' ', $categoryPaths),
             implode(' ', array_column($searchableAttributes, 'value')),
             $row['OXSHORTDESC'] ?? '',
-            strip_tags((string) ($row['OXLONGDESC'] ?? '')),
+            $this->toPlainText((string) ($row['OXLONGDESC'] ?? '')),
         ]));
 
         return new IndexDocument(
@@ -239,6 +239,26 @@ class DocumentProvider
             $this->visibilityResolver->isVisible($row),
             $categoryIds[$groupId] ?? []
         );
+    }
+
+    /**
+     * The words of a description, as a customer reads them.
+     *
+     * strip_tags() alone turns "<li>Kapuze</li><li>Innentasche</li>" into one
+     * word, and nobody finds either of the two. So every tag separates, except
+     * the ones that only format text and can stand in the middle of a word.
+     */
+    protected function toPlainText(string $html): string
+    {
+        $html = (string) preg_replace(
+            '~<(?!/?(?:b|strong|i|em|u|s|small|sub|sup|mark|font|span|wbr)[\s/>])~i',
+            ' <',
+            $html
+        );
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        // A soft hyphen or a zero width space only says where a word may break.
+        return str_replace(["\u{00AD}", "\u{200B}"], '', $text);
     }
 
     /**
