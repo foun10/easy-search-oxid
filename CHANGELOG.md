@@ -7,6 +7,14 @@ All notable changes to this module are documented here. The format follows
 The major version tracks the OXID line this module targets, not a generation of the module:
 `7.x` on the `b-7.x` branch is for OXID 7, `6.x` on `b-6.x` for OXID 6.2 – 6.5.
 
+## [7.0.3] - 2026-12-30
+
+### Fixed
+
+- **Words in product descriptions were lost.** `<li>Hood</li><li>Pocket</li>` was indexed as the
+  single word "HoodPocket", so neither was found, and entities such as `&uuml;` were not decoded.
+  Affects MySQL and Meilisearch. **Run `foun10:easysearch:reindex` once after the update.**
+
 ## [7.0.2] - 2026-12-30
 
 Fixes for shops that run on Meilisearch.
@@ -148,6 +156,7 @@ want these.
   module does not have, and on managed hosting you may not have it either. The README's
   Performance section documents each one.
 
+[7.0.3]: https://github.com/foun10/easy-search-oxid/releases/tag/v7.0.3
 [7.0.2]: https://github.com/foun10/easy-search-oxid/releases/tag/v7.0.2
 [7.0.1]: https://github.com/foun10/easy-search-oxid/releases/tag/v7.0.1
 [7.0.0]: https://github.com/foun10/easy-search-oxid/releases/tag/v7.0.0
