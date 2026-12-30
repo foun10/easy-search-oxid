@@ -38,6 +38,12 @@
         </p>
     [{/if}]
 
+    [{if $oView->isUnpublished()}]
+        <p class="foun10-admin__note">
+            <strong>[{oxmultilang ident="FOUN10_EASYSEARCH_SYNONYM_UNPUBLISHED"}]</strong>
+        </p>
+    [{/if}]
+
     <form name="myedit" id="foun10SynonymForm" method="post" action="[{$oViewConf->getSelfLink()}]">
         [{$oViewConf->getHiddenSid()}]
         <input type="hidden" name="cl" value="foun10easysearchsynonyms">

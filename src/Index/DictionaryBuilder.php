@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace foun10\EasySearch\Index;
 
 use foun10\EasySearch\Core\DatabaseHelper;
+use foun10\EasySearch\Core\ModuleSettings;
 use foun10\EasySearch\Correction\ColognePhonetic;
 use foun10\EasySearch\Correction\Normalizer;
+use foun10\EasySearch\Index\Meili\MeiliDictionarySource;
 use foun10\EasySearch\Index\MySql\IndexTables;
 use OxidEsales\Eshop\Core\DatabaseProvider;
 
@@ -14,7 +16,8 @@ use OxidEsales\Eshop\Core\DatabaseProvider;
  *
  * Runs after indexing, not from the catalogue directly: the index already
  * holds exactly the products a customer can reach, so the dictionary cannot
- * suggest a term that leads nowhere.
+ * suggest a term that leads nowhere. It reads the index of the engine that is
+ * in use, the other one may not exist.
  *
  * Terms are weighted by where they appear. A word in a product title or brand
  * is far more likely to be what someone typed than a word from a long
@@ -52,23 +55,39 @@ class DictionaryBuilder
     protected Normalizer $normalizer;
     protected ColognePhonetic $colognePhonetic;
     protected IndexTables $tables;
+    protected MeiliDictionarySource $meiliSource;
+    protected ModuleSettings $moduleSettings;
 
-    public function __construct(Normalizer $normalizer, ColognePhonetic $colognePhonetic, IndexTables $tables)
-    {
+    public function __construct(
+        Normalizer $normalizer,
+        ColognePhonetic $colognePhonetic,
+        IndexTables $tables,
+        MeiliDictionarySource $meiliSource,
+        ModuleSettings $moduleSettings
+    ) {
         $this->normalizer = $normalizer;
         $this->colognePhonetic = $colognePhonetic;
         $this->tables = $tables;
+        $this->meiliSource = $meiliSource;
+        $this->moduleSettings = $moduleSettings;
     }
 
     /**
      * Rebuilds the dictionary for one scope and returns the number of terms.
+     *
+     * @param string|null $engine Whose index is read; default is the engine the
+     *                            shop is configured for
      */
-    public function build(int $shopId, int $langId): int
+    public function build(int $shopId, int $langId, ?string $engine = null): int
     {
         $terms = [];
 
-        $this->collectFromIndex($shopId, $langId, $terms);
-        $this->collectFromAttributes($shopId, $langId, $terms);
+        if (($engine ?? $this->moduleSettings->getEngine()) === ModuleSettings::ENGINE_MEILISEARCH) {
+            $this->collectFromMeilisearch($shopId, $langId, $terms);
+        } else {
+            $this->collectFromIndex($shopId, $langId, $terms);
+            $this->collectFromAttributes($shopId, $langId, $terms);
+        }
 
         $this->clear($shopId, $langId);
         $this->store($shopId, $langId, $terms);
@@ -107,6 +126,37 @@ class DictionaryBuilder
             }
 
             $offset += self::READ_BATCH_SIZE;
+        }
+    }
+
+    /**
+     * @param array<string, array{frequency: int, source: string, raw: string}> $terms
+     */
+    protected function collectFromMeilisearch(int $shopId, int $langId, array &$terms): void
+    {
+        $attributeValues = [];
+
+        foreach ($this->meiliSource->read($shopId, $langId) as $document) {
+            foreach ($document['attributeValues'] as $value) {
+                $attributeValues[$value] = true;
+            }
+
+            if (!$document['visible']) {
+                continue;
+            }
+
+            $this->addTerms($document['title'], self::SOURCE_TITLE, $terms);
+            $this->addTerms($document['brand'], self::SOURCE_BRAND, $terms);
+            $this->addTerms(
+                str_replace('>', ' ', implode(' ', $document['categoryPaths'])),
+                self::SOURCE_CATEGORY,
+                $terms
+            );
+        }
+
+        // Once per value and not per product, see collectFromAttributes().
+        foreach (array_keys($attributeValues) as $value) {
+            $this->addTerms((string) $value, self::SOURCE_ATTRIBUTE, $terms);
         }
     }
 

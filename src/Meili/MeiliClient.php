@@ -23,7 +23,18 @@ class MeiliClient
      * page falls back to the shop's own search when the engine is unavailable,
      * and a customer should not wait out a TCP timeout for that.
      */
-    protected const CONNECT_TIMEOUT_SECONDS = 2;
+    protected const VISITOR_CONNECT_TIMEOUT_SECONDS = 2;
+
+    /**
+     * A server that accepts the connection and then hangs must not hold the
+     * page either.
+     */
+    protected const VISITOR_TIMEOUT_SECONDS = 5;
+
+    /**
+     * For a rebuild and the admin, where nobody waits for a shop page.
+     */
+    protected const CONNECT_TIMEOUT_SECONDS = 10;
 
     /**
      * Generous, because the same client also carries the document pushes of a
@@ -32,10 +43,33 @@ class MeiliClient
     protected const TIMEOUT_SECONDS = 120;
 
     /**
+     * A rebuild sends hundreds of requests, and one failed connection must not
+     * end it. Fewer attempts in a web request, which has a time limit of its
+     * own.
+     */
+    protected const CONSOLE_ATTEMPTS = 5;
+    protected const WEB_ATTEMPTS = 2;
+    protected const RETRY_PAUSE_SECONDS = 2;
+
+    /**
      * How often a wait loop asks whether a task has finished. Meilisearch has
      * no blocking endpoint for this, so it is polling either way.
      */
     protected const POLL_INTERVAL_MICROSECONDS = 50000;
+
+    /**
+     * For tasks that take longer than a moment, as the import of a whole
+     * catalogue does.
+     */
+    protected const SLOW_POLL_INTERVAL_MICROSECONDS = 500000;
+    protected const SLOW_POLL_AFTER_SECONDS = 2.0;
+
+    /**
+     * Kept between the requests, so they share one connection.
+     *
+     * @var \CurlHandle|resource|null
+     */
+    protected $handle = null;
 
     protected MeiliConfiguration $configuration;
 
@@ -63,6 +97,30 @@ class MeiliClient
     public function post(string $path, ?array $payload = null, array $query = []): array
     {
         return $this->request('POST', $path, $payload, $query);
+    }
+
+    /**
+     * A search somebody waits for: short timeouts and one attempt.
+     *
+     * @param array<mixed> $payload
+     *
+     * @return array<mixed>
+     */
+    public function search(string $path, array $payload): array
+    {
+        return $this->request('POST', $path, $payload, [], true);
+    }
+
+    /**
+     * A read somebody waits for: short timeouts and one attempt.
+     *
+     * @param array<string, scalar> $query
+     *
+     * @return array<mixed>
+     */
+    public function probe(string $path, array $query = []): array
+    {
+        return $this->request('GET', $path, null, $query, true);
     }
 
     /**
@@ -100,15 +158,61 @@ class MeiliClient
      *
      * @return array<mixed>
      */
-    public function request(string $method, string $path, ?array $payload = null, array $query = []): array
-    {
+    public function request(
+        string $method,
+        string $path,
+        ?array $payload = null,
+        array $query = [],
+        bool $isVisitorWaiting = false
+    ): array {
         $url = $this->configuration->getHost() . '/' . ltrim($path, '/');
 
         if ($query !== []) {
             $url .= '?' . http_build_query($query);
         }
 
-        $handle = curl_init($url);
+        $attempts = $isVisitorWaiting ? 1 : $this->getMaxAttempts();
+
+        for ($attempt = 1; ; $attempt++) {
+            $response = $this->send($method, $url, $payload, $isVisitorWaiting);
+
+            if ($response['body'] !== null) {
+                return $this->decode($response['body'], $response['status'], $method . ' ' . $path);
+            }
+
+            // Without a connection nothing was sent, so anything may be
+            // repeated. After that only reading may: swapping two indexes twice
+            // would undo the swap.
+            $isRepeatable = $method === 'GET' || !$response['connected'];
+
+            if ($attempt >= $attempts || !$isRepeatable) {
+                throw new MeiliException(
+                    sprintf('Meilisearch unreachable at %s: %s', $url, $response['error']),
+                    0,
+                    'connection_failed'
+                );
+            }
+
+            $this->pause(self::RETRY_PAUSE_SECONDS * 1000000);
+        }
+    }
+
+    /**
+     * One attempt. The body is null when no answer arrived.
+     *
+     * @param array<mixed>|null $payload
+     *
+     * @return array{body: ?string, status: int, error: string, connected: bool}
+     */
+    protected function send(string $method, string $url, ?array $payload, bool $isVisitorWaiting): array
+    {
+        if ($this->handle === null) {
+            $this->handle = curl_init();
+        } else {
+            // Forgets the options of the previous request, not its connection.
+            curl_reset($this->handle);
+        }
+
         $headers = ['Content-Type: application/json'];
         $key = $this->configuration->getApiKey();
 
@@ -116,17 +220,20 @@ class MeiliClient
             $headers[] = 'Authorization: Bearer ' . $key;
         }
 
-        curl_setopt_array($handle, [
+        curl_setopt_array($this->handle, [
+            CURLOPT_URL => $url,
             CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT_SECONDS,
-            CURLOPT_TIMEOUT => self::TIMEOUT_SECONDS,
+            CURLOPT_CONNECTTIMEOUT => $isVisitorWaiting
+                ? self::VISITOR_CONNECT_TIMEOUT_SECONDS
+                : self::CONNECT_TIMEOUT_SECONDS,
+            CURLOPT_TIMEOUT => $isVisitorWaiting ? self::VISITOR_TIMEOUT_SECONDS : self::TIMEOUT_SECONDS,
         ]);
 
         if ($payload !== null) {
             curl_setopt(
-                $handle,
+                $this->handle,
                 CURLOPT_POSTFIELDS,
                 // Slashes appear in category paths, and leaving unicode
                 // unescaped halves the payload on a German catalogue.
@@ -134,20 +241,24 @@ class MeiliClient
             );
         }
 
-        $body = curl_exec($handle);
-        $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        $error = curl_error($handle);
-        curl_close($handle);
+        $body = curl_exec($this->handle);
 
-        if ($body === false) {
-            throw new MeiliException(
-                sprintf('Meilisearch unreachable at %s: %s', $url, $error),
-                0,
-                'connection_failed'
-            );
-        }
+        return [
+            'body' => $body === false ? null : (string) $body,
+            'status' => (int) curl_getinfo($this->handle, CURLINFO_RESPONSE_CODE),
+            'error' => curl_error($this->handle),
+            'connected' => (float) curl_getinfo($this->handle, CURLINFO_PRETRANSFER_TIME) > 0.0,
+        ];
+    }
 
-        return $this->decode((string) $body, $status, $method . ' ' . $path);
+    protected function getMaxAttempts(): int
+    {
+        return PHP_SAPI === 'cli' ? self::CONSOLE_ATTEMPTS : self::WEB_ATTEMPTS;
+    }
+
+    protected function pause(int $microseconds): void
+    {
+        usleep($microseconds);
     }
 
     /**
@@ -163,7 +274,8 @@ class MeiliClient
      */
     public function waitForTask(int $taskUid, float $timeoutSeconds = 900.0): array
     {
-        $deadline = microtime(true) + $timeoutSeconds;
+        $start = microtime(true);
+        $deadline = $start + $timeoutSeconds;
 
         while (true) {
             $task = $this->get('/tasks/' . $taskUid);
@@ -195,7 +307,9 @@ class MeiliClient
                 ));
             }
 
-            usleep(self::POLL_INTERVAL_MICROSECONDS);
+            $this->pause(microtime(true) - $start < self::SLOW_POLL_AFTER_SECONDS
+                ? self::POLL_INTERVAL_MICROSECONDS
+                : self::SLOW_POLL_INTERVAL_MICROSECONDS);
         }
     }
 
@@ -206,7 +320,7 @@ class MeiliClient
     public function isReachable(): bool
     {
         try {
-            $health = $this->get('/health');
+            $health = $this->probe('/health');
         } catch (MeiliException $exception) {
             return false;
         }

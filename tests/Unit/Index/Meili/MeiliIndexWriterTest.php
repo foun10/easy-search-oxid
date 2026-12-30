@@ -41,6 +41,7 @@ class MeiliIndexWriterTest extends TestCase
 
     private const LIVE = 'foun10easysearch_s1_l0';
     private const SHADOW = 'foun10easysearch_s1_l0_tmp';
+    private const ADMIN = 'foun10easysearch_s1_l0_admin';
 
     protected function setUp(): void
     {
@@ -192,26 +193,27 @@ class MeiliIndexWriterTest extends TestCase
     }
 
     /**
-     * A scoped rebuild cannot swap - that would leave the scopes it did not
-     * rebuild pointing at nothing - so it clears its own scope instead.
+     * One index per scope, so a single language can be swapped as well. Its
+     * live index is not touched, and neither is the shadow index of another
+     * scope.
      */
-    public function testAScopedRebuildClearsItsScopeInsteadOfSwapping(): void
+    public function testAScopedRebuildOnlyRemovesItsOwnLeftovers(): void
     {
         $this->writer->begin($this->scope());
 
         $this->assertSame(
-            ['GET /indexes/' . self::LIVE, 'DELETE /indexes/' . self::LIVE . '/documents'],
+            ['GET /indexes/' . self::SHADOW, 'DELETE /indexes/' . self::SHADOW, 'WAIT 1'],
             $this->client->trace()
         );
     }
 
-    public function testAScopeWithoutAnIndexHasNothingToClear(): void
+    public function testAScopeWithoutLeftoversHasNothingToRemove(): void
     {
-        $this->indexIsMissing(self::LIVE);
+        $this->indexIsMissing(self::SHADOW);
 
         $this->writer->begin($this->scope());
 
-        $this->assertSame(['GET /indexes/' . self::LIVE], $this->client->trace());
+        $this->assertSame(['GET /indexes/' . self::SHADOW], $this->client->trace());
     }
 
     public function testAStartedRunCannotBeStartedAgain(): void
@@ -241,24 +243,193 @@ class MeiliIndexWriterTest extends TestCase
     }
 
     /**
-     * Resuming touches nothing: the shadow index an earlier request created is
-     * sitting there under a name this object derives again.
+     * A name of its own: a console rebuild that starts in the meantime removes
+     * every index ending in "_tmp".
      */
-    public function testResumingIsFreeAndKeepsWritingIntoTheShadowIndex(): void
+    public function testARebuildInTheAdminWritesIntoItsOwnShadowIndex(): void
     {
-        $this->writer->resume();
+        $this->writer->resume($this->scope());
+        $this->assertSame([], $this->client->calls, 'rejoining is free');
+
         $this->writer->write([$this->document()]);
 
-        $this->assertNotContains('GET /indexes', $this->client->trace());
+        $this->assertNotNull($this->client->firstCallTo('POST', '/indexes/' . self::ADMIN . '/documents'));
+        $this->assertNull($this->client->firstCallTo('POST', '/indexes/' . self::LIVE . '/documents'));
+    }
+
+    public function testAConsoleRebuildLeavesTheShadowIndexOfTheAdminAlone(): void
+    {
+        $this->client->answers['GET /indexes'] = ['results' => [['uid' => self::ADMIN], ['uid' => self::LIVE]]];
+
+        $this->writer->begin();
+
+        $this->assertSame(['GET /indexes'], $this->client->trace());
+    }
+
+    /**
+     * The writer is shared within a request, so the name must not stick.
+     */
+    public function testTheConsoleNameIsBackAfterARebuildInTheAdmin(): void
+    {
+        $this->adminIndexHolds(1, 1);
+        $this->writer->resume($this->scope());
+        $this->writer->commit();
+
+        $this->writer->begin();
+        $this->writer->write([$this->document()]);
+
         $this->assertNotNull($this->client->firstCallTo('POST', '/indexes/' . self::SHADOW . '/documents'));
     }
 
-    public function testResumingAScopedRunKeepsWritingIntoTheLiveIndex(): void
-    {
-        $this->writer->resume($this->scope());
-        $this->writer->write([$this->document()]);
+    // ---------------------------------------------------------------
+    // publishing a rebuild in the admin
+    // ---------------------------------------------------------------
 
-        $this->assertNotNull($this->client->firstCallTo('POST', '/indexes/' . self::LIVE . '/documents'));
+    private function adminIndexHolds(int $rebuilt, int $live): void
+    {
+        $this->client->answers['GET /indexes/' . self::ADMIN . '/stats'] = ['numberOfDocuments' => $rebuilt];
+        $this->client->answers['GET /indexes/' . self::LIVE . '/stats'] = ['numberOfDocuments' => $live];
+    }
+
+    /**
+     * The article count can be a multiple of the batch size, and then the last
+     * request has nothing left to write.
+     */
+    public function testARequestWithoutDocumentsStillPublishes(): void
+    {
+        $this->adminIndexHolds(200, 200);
+
+        $this->writer->resume($this->scope());
+        $this->writer->write([]);
+        $this->writer->expectDocuments(200);
+        $this->writer->commit();
+
+        $this->assertSame(
+            [['indexes' => [self::ADMIN, self::LIVE]]],
+            $this->client->firstCallTo('POST', '/swap-indexes')['payload']
+        );
+        $this->assertNotNull($this->client->firstCallTo('DELETE', '/indexes/' . self::ADMIN));
+    }
+
+    /**
+     * Most documents come from earlier requests, and this object knows nothing
+     * of their tasks. Counting before they are done would refuse a complete
+     * index.
+     */
+    public function testTheTasksOfEarlierRequestsAreWaitedForBeforeCounting(): void
+    {
+        $this->adminIndexHolds(200, 200);
+        $this->client->answers['GET /tasks'] = ['results' => [['uid' => 77]]];
+
+        $this->writer->resume($this->scope());
+        $this->writer->commit();
+
+        $trace = $this->client->trace();
+        $this->assertSame(
+            ['indexUids' => self::ADMIN, 'statuses' => 'enqueued,processing', 'limit' => 1],
+            $this->client->firstCallTo('GET', '/tasks')['query']
+        );
+        $this->assertLessThan(
+            array_search('GET /indexes/' . self::ADMIN . '/stats', $trace, true),
+            array_search('WAIT 77', $trace, true)
+        );
+    }
+
+    /**
+     * Two windows, or a batch Meilisearch rejected.
+     */
+    public function testAnIndexWithMissingDocumentsIsNotPublished(): void
+    {
+        $this->adminIndexHolds(199, 150);
+        $this->writer->resume($this->scope());
+        $this->writer->expectDocuments(200);
+
+        try {
+            $this->writer->commit();
+            $this->fail('an incomplete index went live');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('199 of 200', $exception->getMessage());
+        }
+
+        $this->assertSame([], $this->client->callsTo('POST', '/swap-indexes'));
+    }
+
+    /**
+     * @dataProvider retainedProvider
+     */
+    public function testACatalogueThatLostHalfIsNotPublished(int $rebuilt, int $live, bool $isPublished): void
+    {
+        $this->adminIndexHolds($rebuilt, $live);
+        $this->writer->resume($this->scope());
+        $this->writer->expectDocuments($rebuilt);
+
+        try {
+            $this->writer->commit();
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('only ' . $rebuilt, $exception->getMessage());
+        }
+
+        $this->assertCount($isPublished ? 1 : 0, $this->client->callsTo('POST', '/swap-indexes'));
+    }
+
+    /**
+     * @return array<string, array{int, int, bool}>
+     */
+    public function retainedProvider(): array
+    {
+        return [
+            'half is enough' => [50, 100, true],
+            'less than half' => [49, 100, false],
+            'nothing is left' => [0, 100, false],
+            'first rebuild' => [10, 0, true],
+            'a shop without products' => [0, 0, true],
+        ];
+    }
+
+    /**
+     * Counting a server that does not answer as zero would switch the
+     * comparison off.
+     */
+    public function testAnUnreadableLiveCountStopsTheSwap(): void
+    {
+        $this->adminIndexHolds(10, 100);
+        $this->client->answers['GET /indexes/' . self::LIVE . '/stats'] = new MeiliException('timeout', 0);
+        $this->writer->resume($this->scope());
+
+        try {
+            $this->writer->commit();
+            $this->fail('swapped without knowing what is live');
+        } catch (MeiliException $exception) {
+            $this->assertSame([], $this->client->callsTo('POST', '/swap-indexes'));
+        }
+    }
+
+    /**
+     * A catalogue that was cleaned out on purpose must not stop the cron job.
+     */
+    public function testTheConsoleIsNotComparedWithWhatIsLive(): void
+    {
+        $this->client->answers['GET /indexes/' . self::LIVE . '/stats'] = ['numberOfDocuments' => 1000];
+
+        $this->writer->begin($this->scope());
+        $this->writer->write([$this->document()]);
+        $this->writer->commit();
+
+        $this->assertCount(1, $this->client->callsTo('POST', '/swap-indexes'));
+    }
+
+    /**
+     * Swapping needs both indexes, and the live one has to end up empty.
+     */
+    public function testAScopeWithoutProductsGetsAnEmptyIndex(): void
+    {
+        $this->indexIsMissing(self::SHADOW);
+
+        $this->writer->begin($this->scope());
+        $this->writer->commit();
+
+        $this->assertSame(self::SHADOW, $this->client->firstCallTo('POST', '/indexes')['payload']['uid']);
+        $this->assertCount(1, $this->client->callsTo('POST', '/swap-indexes'));
     }
 
     // ---------------------------------------------------------------
@@ -316,6 +487,8 @@ class MeiliIndexWriterTest extends TestCase
 
     public function testTheIndexIsCreatedWithItsPrimaryKey(): void
     {
+        $this->indexIsMissing(self::SHADOW);
+
         $this->writer->begin();
         $this->writer->write([$this->document()]);
 
@@ -332,6 +505,8 @@ class MeiliIndexWriterTest extends TestCase
      */
     public function testAnIndexIsPreparedOncePerRun(): void
     {
+        $this->indexIsMissing(self::SHADOW);
+
         $this->writer->begin();
         $this->writer->write([$this->document('doc-1')]);
         $this->writer->write([$this->document('doc-2')]);
@@ -342,21 +517,36 @@ class MeiliIndexWriterTest extends TestCase
     }
 
     /**
-     * Creating an index that exists is the normal case on every run after the
-     * first.
+     * Meilisearch accepts the request and fails its task later. As the last
+     * task before the swap, that ended every rebuild after the first.
      */
-    public function testAnIndexThatAlreadyExistsIsNotAnError(): void
+    public function testAnIndexThatExistsIsNotCreatedAgain(): void
     {
-        $this->client->answers['POST /indexes'] = new MeiliException('exists', 409, 'index_already_exists');
-
         $this->writer->begin();
         $this->writer->write([$this->document()]);
+        $this->writer->commit();
 
-        $this->assertNotNull($this->client->firstCallTo('POST', '/indexes/' . self::SHADOW . '/documents'));
+        $this->assertSame([], $this->client->callsTo('POST', '/indexes'));
+        $this->assertCount(1, $this->client->callsTo('POST', '/swap-indexes'));
+    }
+
+    /**
+     * "No answer" is not "no index".
+     */
+    public function testAServerThatDoesNotAnswerIsNotAMissingIndex(): void
+    {
+        $this->client->answers['GET /indexes/' . self::SHADOW] = new MeiliException('timeout', 0);
+        $this->writer->begin();
+
+        $this->expectException(MeiliException::class);
+        $this->expectExceptionMessage('timeout');
+
+        $this->writer->write([$this->document()]);
     }
 
     public function testAnyOtherFailureToCreateAnIndexIsReported(): void
     {
+        $this->indexIsMissing(self::SHADOW);
         $this->client->answers['POST /indexes'] = new MeiliException('bad uid', 400, 'invalid_index_uid');
 
         $this->writer->begin();
@@ -491,11 +681,13 @@ class MeiliIndexWriterTest extends TestCase
      */
     public function testSettingsAreQueuedBeforeTheDocumentsTheyApplyTo(): void
     {
+        $this->indexIsMissing(self::SHADOW);
         $this->writer->begin();
         $this->writer->write([$this->document()]);
 
         $this->assertSame(
             [
+                'GET /indexes/' . self::SHADOW,
                 'POST /indexes',
                 'GET /indexes/' . self::SHADOW . '/settings',
                 'PATCH /indexes/' . self::SHADOW . '/settings',
@@ -526,14 +718,18 @@ class MeiliIndexWriterTest extends TestCase
      */
     public function testCommitWaitsOnceForTheLastTask(): void
     {
-        $this->writer->begin($this->scope());
+        $this->writer->begin();
         $this->writer->write([$this->document('doc-1')]);
         $this->writer->write([$this->document('doc-2')]);
 
         $lastTask = $this->client->nextTaskUid - 1;
         $this->writer->commit();
 
-        $this->assertSame([$lastTask], $this->client->waitedFor);
+        $this->assertSame(
+            [$lastTask, $lastTask + 1, $lastTask + 2],
+            $this->client->waitedFor,
+            'the documents once, then the swap and the removal'
+        );
     }
 
     /**
@@ -564,6 +760,9 @@ class MeiliIndexWriterTest extends TestCase
      */
     public function testTheLiveIndexIsCreatedIfTheScopeWasNeverIndexed(): void
     {
+        $this->indexIsMissing(self::SHADOW);
+        $this->indexIsMissing(self::LIVE);
+
         $this->writer->begin();
         $this->writer->write([$this->document()]);
         $this->writer->commit();
@@ -606,13 +805,17 @@ class MeiliIndexWriterTest extends TestCase
         );
     }
 
-    public function testAScopedRunNeverSwaps(): void
+    public function testAScopedRunSwapsItsOwnScope(): void
     {
         $this->writer->begin($this->scope());
         $this->writer->write([$this->document()]);
         $this->writer->commit();
 
-        $this->assertSame([], $this->client->callsTo('POST', '/swap-indexes'));
+        $this->assertSame(
+            [['indexes' => [self::SHADOW, self::LIVE]]],
+            $this->client->firstCallTo('POST', '/swap-indexes')['payload']
+        );
+        $this->assertSame([], $this->client->callsTo('DELETE', '/indexes/' . self::LIVE . '/documents'));
     }
 
     public function testARunThatWroteNothingSwapsNothing(): void
@@ -632,6 +835,8 @@ class MeiliIndexWriterTest extends TestCase
      */
     public function testTheCommitSequenceIsWaitSwapWaitDrop(): void
     {
+        $this->indexIsMissing(self::SHADOW);
+        $this->indexIsMissing(self::LIVE);
         $this->writer->begin();
         $this->writer->write([$this->document()]);
         $this->client->calls = [];
@@ -641,6 +846,7 @@ class MeiliIndexWriterTest extends TestCase
         $this->assertSame(
             [
                 'WAIT 3',
+                'GET /indexes/' . self::LIVE,
                 'POST /indexes',
                 'WAIT 4',
                 'POST /swap-indexes',
@@ -726,14 +932,10 @@ class MeiliIndexWriterTest extends TestCase
 
         $this->writer->rollback();
 
-        $this->assertSame(['DELETE /indexes/' . self::SHADOW, 'WAIT 4'], $this->client->trace());
+        $this->assertSame(['DELETE /indexes/' . self::SHADOW, 'WAIT 3'], $this->client->trace());
     }
 
-    /**
-     * A scoped run cleared its index before the first batch, so there is
-     * nothing to roll back to - and deleting anything would make it worse.
-     */
-    public function testRollingBackAScopedRunDeletesNothing(): void
+    public function testRollingBackAScopedRunLeavesTheLiveIndexAlone(): void
     {
         $this->writer->begin($this->scope());
         $this->writer->write([$this->document()]);
@@ -741,7 +943,8 @@ class MeiliIndexWriterTest extends TestCase
 
         $this->writer->rollback();
 
-        $this->assertSame([], $this->client->calls);
+        $this->assertSame(['DELETE /indexes/' . self::SHADOW], array_slice($this->client->trace(), 0, 1));
+        $this->assertNull($this->client->firstCallTo('DELETE', '/indexes/' . self::LIVE));
     }
 
     public function testTheRunIsOverAfterARollback(): void
@@ -793,19 +996,36 @@ class MeiliIndexWriterTest extends TestCase
     // clearing a scope
     // ---------------------------------------------------------------
 
-    public function testClearingAScopeReportsWhatItRemoved(): void
+    /**
+     * The shop had no products until the rebuild was done.
+     */
+    public function testClearingLeavesTheLiveIndexAlone(): void
     {
-        $this->client->answers['GET /indexes/' . self::LIVE . '/stats'] = ['numberOfDocuments' => 1200];
-
-        $this->assertSame(1200, $this->writer->clearScopeBatch(1, 0, 500));
-        $this->assertNotNull($this->client->firstCallTo('DELETE', '/indexes/' . self::LIVE . '/documents'));
-        $this->assertNotEmpty($this->client->waitedFor, 'the caller asks again right afterwards');
+        $this->assertSame(0, $this->writer->clearScopeBatch(1, 0, 500), 'one call is enough');
+        $this->assertSame(
+            ['GET /indexes/' . self::ADMIN, 'DELETE /indexes/' . self::ADMIN, 'WAIT 1'],
+            $this->client->trace()
+        );
     }
 
-    public function testAnEmptyIndexEndsTheCallersLoop(): void
+    public function testClearingWithoutLeftoversRemovesNothing(): void
     {
+        $this->indexIsMissing(self::ADMIN);
+
         $this->assertSame(0, $this->writer->clearScopeBatch(1, 0, 500));
-        $this->assertSame(['GET /indexes/' . self::LIVE . '/stats'], $this->client->trace());
+        $this->assertSame(['GET /indexes/' . self::ADMIN], $this->client->trace());
+    }
+
+    /**
+     * Writing into what is left would mix two catalogues.
+     */
+    public function testLeftoversThatCannotBeRemovedStopTheRebuild(): void
+    {
+        $this->client->answers['DELETE /indexes/' . self::ADMIN] = new MeiliException('nope', 500);
+
+        $this->expectException(MeiliException::class);
+
+        $this->writer->clearScopeBatch(1, 0, 500);
     }
 
     // ---------------------------------------------------------------

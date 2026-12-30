@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace foun10\EasySearch\Tests\Unit\Controller\Admin;
 
+use foun10\EasySearch\Core\ModuleSettings;
 use foun10\EasySearch\Core\ShopLanguages;
 use foun10\EasySearch\Core\SynonymConfiguration;
+use foun10\EasySearch\Meili\MeiliException;
+use foun10\EasySearch\Meili\SynonymPublisher;
 use foun10\EasySearch\Synonym\SynonymRule;
 use foun10\EasySearch\Tests\Unit\Double\TestableSynonymController;
 use PHPUnit\Framework\TestCase;
@@ -40,8 +43,13 @@ class SynonymControllerTest extends TestCase
     /** @var array<int, array<int, array{id: int, abbr: string, name: string}>> Keyed by shop id */
     private array $languages = [];
 
+    private string $engine = ModuleSettings::ENGINE_MYSQL;
+
     protected function setUp(): void
     {
+        $settings = $this->createMock(ModuleSettings::class);
+        $settings->method('getEngine')->willReturnCallback(fn (): string => $this->engine);
+
         $configuration = $this->createMock(SynonymConfiguration::class);
         $configuration->method('getRules')->willReturnCallback(
             fn (int $shopId, int $langId): array => $this->configured[$shopId . '_' . $langId] ?? []
@@ -63,7 +71,43 @@ class SynonymControllerTest extends TestCase
         $this->controller->services = [
             SynonymConfiguration::class => $configuration,
             ShopLanguages::class => $shopLanguages,
+            ModuleSettings::class => $settings,
         ];
+    }
+
+    /**
+     * The screen says that a rule works right away. On Meilisearch it waited
+     * for the next rebuild.
+     */
+    public function testSavedRulesAreHandedToMeilisearch(): void
+    {
+        $this->engine = ModuleSettings::ENGINE_MEILISEARCH;
+        $this->withRequest(['synonymLang' => '1']);
+        $publisher = $this->createMock(SynonymPublisher::class);
+        $publisher->expects($this->once())->method('publish')->with(1, 1)->willReturnCallback(function (): void {
+            $this->assertCount(1, $this->saves, 'stored first, the publisher reads the table');
+        });
+        $this->controller->services[SynonymPublisher::class] = $publisher;
+
+        $this->controller->save();
+
+        $this->assertFalse($this->controller->isUnpublished());
+    }
+
+    public function testRulesMeilisearchDidNotTakeAreStillSaved(): void
+    {
+        $this->engine = ModuleSettings::ENGINE_MEILISEARCH;
+        $this->storedCount = 2;
+        $publisher = $this->createMock(SynonymPublisher::class);
+        $publisher->method('publish')->willThrowException(new MeiliException('refused'));
+        $this->controller->services[SynonymPublisher::class] = $publisher;
+
+        $this->controller->save();
+
+        $this->assertSame(2, $this->controller->getSavedCount());
+        $this->assertCount(1, $this->controller->logged);
+        $this->assertTrue($this->controller->isUnpublished());
+        $this->assertFalse($this->controller->isUnpublished(), 'shown once');
     }
 
     /**

@@ -11,6 +11,7 @@ use foun10\EasySearch\Index\DocumentProvider;
 use foun10\EasySearch\Index\IndexDocument;
 use foun10\EasySearch\Index\IndexWriterInterface;
 use foun10\EasySearch\Index\RebuildResult;
+use foun10\EasySearch\Tests\Unit\Double\CheckingSpyIndexWriter;
 use foun10\EasySearch\Tests\Unit\Double\SpyIndexWriter;
 use foun10\EasySearch\Tests\Unit\Double\TestableReindexPhases;
 use PHPUnit\Framework\TestCase;
@@ -391,6 +392,20 @@ class ReindexPhasesTest extends TestCase
 
         $this->assertTrue($payload['finished']);
         $this->assertContains('commit', $this->writer->steps);
+    }
+
+    /**
+     * Only the browser knows how much the whole run wrote.
+     */
+    public function testTheLastTickSaysHowManyDocumentsTheRunWrote(): void
+    {
+        $this->writer = new CheckingSpyIndexWriter();
+        $this->host->services[IndexWriterInterface::class] = $this->writer;
+        $this->batches = [$this->documents(3)];
+
+        $this->tick(['phase' => 'index', 'done' => 500, 'lastId' => 'a-1']);
+
+        $this->assertSame(['expect 503', 'commit'], array_slice($this->writer->steps, -2));
     }
 
     public function testAFullBatchIsNotTheEndAndIsNotCommitted(): void

@@ -42,7 +42,8 @@ interface IndexWriterInterface
 
     /**
      * Removes part of one scope's rows and reports how many went. Zero means
-     * the scope is clear.
+     * the scope is ready to be filled. A writer that swaps leaves the live index
+     * alone and only removes what an unfinished run left behind.
      *
      * begin() clears a scope in one statement, which suits the console but not
      * a web request: on a large catalogue that single delete runs far past the

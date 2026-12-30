@@ -32,6 +32,12 @@ class MeiliConfiguration
      */
     public const SUFFIX_SHADOW = '_tmp';
 
+    /**
+     * The same for a rebuild in the admin. A name of its own, because a rebuild
+     * on the console removes every index with the suffix above when it starts.
+     */
+    public const SUFFIX_ADMIN_SHADOW = '_admin';
+
     protected ModuleSettings $moduleSettings;
 
     public function __construct(ModuleSettings $moduleSettings)
@@ -81,9 +87,9 @@ class MeiliConfiguration
         return sprintf('%s_s%d_l%d', $this->getIndexPrefix(), $shopId, $langId);
     }
 
-    public function getShadowIndexUid(int $shopId, int $langId): string
+    public function getShadowIndexUid(int $shopId, int $langId, string $suffix = self::SUFFIX_SHADOW): string
     {
-        return $this->getIndexUid($shopId, $langId) . self::SUFFIX_SHADOW;
+        return $this->getIndexUid($shopId, $langId) . $suffix;
     }
 
     public function isShadowIndexUid(string $uid): bool

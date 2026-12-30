@@ -158,7 +158,7 @@ class MeiliFacetBuilder
         );
 
         try {
-            $response = $this->client->post(
+            $response = $this->client->search(
                 '/indexes/' . $this->configuration->getIndexUid($query->getShopId(), $query->getLangId()) . '/search',
                 [
                     'q' => $query->getTerm(),
@@ -222,7 +222,7 @@ class MeiliFacetBuilder
         $field = IndexSchema::facetField($attributeId);
 
         try {
-            $response = $this->client->post(
+            $response = $this->client->search(
                 '/indexes/' . $this->configuration->getIndexUid($query->getShopId(), $query->getLangId()) . '/search',
                 [
                     'q' => '',
