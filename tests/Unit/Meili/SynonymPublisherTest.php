@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace foun10\EasySearch\Tests\Unit\Meili;
 
 use foun10\EasySearch\Core\SynonymConfiguration;
+use foun10\EasySearch\Correction\Normalizer;
 use foun10\EasySearch\Meili\IndexSchema;
 use foun10\EasySearch\Meili\MeiliException;
 use foun10\EasySearch\Meili\SynonymPublisher;
@@ -32,7 +33,7 @@ class SynonymPublisherTest extends TestCase
         $configuration = $this->createMock(SynonymConfiguration::class);
         $configuration->method('getActiveRules')->with(1, 0)->willReturn($rules);
 
-        (new SynonymPublisher($this->client, new TestableMeiliConfiguration(), new IndexSchema(), $configuration))
+        (new SynonymPublisher($this->client, new TestableMeiliConfiguration(), new IndexSchema(new Normalizer()), $configuration))
             ->publish(1, 0);
     }
 
@@ -42,6 +43,20 @@ class SynonymPublisherTest extends TestCase
 
         $this->assertSame(
             '{"synonyms":{"sofa":["couch"]}}',
+            json_encode($this->client->firstCallTo('PATCH', self::INDEX . '/settings')['payload'])
+        );
+    }
+
+    public function testRulesAreWrittenTheWayTheIndexHoldsTheWords(): void
+    {
+        $this->publish([
+            new SynonymRule(SynonymRule::TYPE_BOTH, 'Kugeln', 'Bälle', true),
+            // The same word twice once it is folded, so not a rule.
+            new SynonymRule(SynonymRule::TYPE_BOTH, 'Grün', 'Gruen', true),
+        ]);
+
+        $this->assertSame(
+            '{"synonyms":{"kugeln":["baelle"],"baelle":["kugeln"]}}',
             json_encode($this->client->firstCallTo('PATCH', self::INDEX . '/settings')['payload'])
         );
     }

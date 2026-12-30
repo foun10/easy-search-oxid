@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace foun10\EasySearch\Meili;
 
+use foun10\EasySearch\Correction\Normalizer;
 use foun10\EasySearch\Index\IndexDocument;
 use foun10\EasySearch\Synonym\SynonymRule;
 
@@ -53,6 +54,10 @@ class IndexSchema
      * distribution.
      */
     protected const MAX_VALUES_PER_FACET = 2000;
+
+    public function __construct(protected Normalizer $normalizer)
+    {
+    }
 
     public static function filterField(string $attributeId): string
     {
@@ -187,6 +192,9 @@ class IndexSchema
      * Meilisearch stores synonyms as "term => replacements". A two way rule is
      * two entries, because Meilisearch's own mapping is one way.
      *
+     * Written the way the documents are: they hold "baelle", so a rule that
+     * says "Bälle" would never match.
+     *
      * @param SynonymRule[] $rules
      *
      * @return array<string, string[]>
@@ -200,11 +208,11 @@ class IndexSchema
                 continue;
             }
 
-            $term = mb_strtolower(trim($rule->getTerm()));
-            $replacements = array_values(array_filter(array_map(
-                static fn (string $synonym): string => mb_strtolower(trim($synonym)),
-                $rule->getSynonymList()
-            )));
+            $term = $this->normalizer->normalize($rule->getTerm());
+            $replacements = array_values(array_diff(
+                array_map([$this->normalizer, 'normalize'], $rule->getSynonymList()),
+                ['', $term]
+            ));
 
             if ($term === '' || $replacements === []) {
                 continue;

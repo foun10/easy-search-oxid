@@ -7,6 +7,7 @@ use foun10\EasySearch\Core\AttributeConfiguration;
 use foun10\EasySearch\Core\ColorValue;
 use foun10\EasySearch\Core\FacetAssembler;
 use foun10\EasySearch\Core\FacetDisplay;
+use foun10\EasySearch\Correction\Normalizer;
 use foun10\EasySearch\Engine\Query\SearchQuery;
 use foun10\EasySearch\Engine\Result\Facet;
 use foun10\EasySearch\Meili\IndexSchema;
@@ -47,7 +48,8 @@ class MeiliFacetBuilder
         protected MeiliConfiguration $configuration,
         protected FilterBuilder $filterBuilder,
         protected AttributeConfiguration $attributeConfiguration,
-        protected FacetAssembler $facetAssembler
+        protected FacetAssembler $facetAssembler,
+        protected Normalizer $normalizer
     ) {
     }
 
@@ -150,7 +152,7 @@ class MeiliFacetBuilder
             $response = $this->client->search(
                 '/indexes/' . $this->configuration->getIndexUid($query->getShopId(), $query->getLangId()) . '/search',
                 [
-                    'q' => $query->getTerm(),
+                    'q' => $this->normalizer->normalize($query->getTerm()),
                     'filter' => $this->filterBuilder->build($query, $excludeAttributeId),
                     'limit' => 0,
                     'facets' => $facets,
